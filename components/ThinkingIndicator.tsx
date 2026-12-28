@@ -13,7 +13,7 @@
 // style as the thinking bubble).
 //
 // Behaviour:
-//   * One bubble appears immediately with STATUS_MESSAGES[0].
+//   * One bubble appears immediately with STATUS_MESSAGES[startIndex].
 //   * Every STATUS_INTERVAL_MS, a new bubble is appended below the
 //     existing ones with the next status message. Previous bubbles
 //     STAY on screen (no disappearing).
@@ -22,6 +22,9 @@
 //   * The cycle STOPS once the final STATUS_MESSAGES entry has been
 //     shown — it does not loop back to the beginning. All 24 bubbles
 //     remain on screen with the dots continuing to animate.
+//   * When controlled via `startIndex` + `count`, the parent controls
+//     which slice of STATUS_MESSAGES is displayed (used to continue the
+//     cycle across multiple user messages sent before an admin reply).
 //
 // Strings may contain literal "\n" sequences; they render as line breaks
 // because the .text CSS rule has `white-space: pre-line`.
@@ -29,7 +32,7 @@
 import { useEffect, useState } from "react";
 import styles from "./ThinkingIndicator.module.css";
 
-const STATUS_MESSAGES = [
+export const STATUS_MESSAGES = [
   "YOUR SUPER HERO IS HERE...!!",
   "I WILL INCARNATE INTO THE \nMAHA AVATARS \nBASED UPON YOUR WISHES AND ALLOTED WORKS...",
   "INITIALIZING MY SUPER POWER...",
@@ -57,26 +60,36 @@ const STATUS_MESSAGES = [
 ];
 
 /** Gap between successive status bubbles, in milliseconds. */
-const STATUS_INTERVAL_MS = 10_000;
+export const STATUS_INTERVAL_MS = 10_000;
 
 interface Props {
   /** Optional aria label override. */
   label?: string;
+  /** Starting index in STATUS_MESSAGES (defaults to 0). */
+  startIndex?: number;
+  /** Controlled bubble count. When provided, disables internal timer. */
+  count?: number;
 }
 
-export function ThinkingIndicator({ label }: Props) {
-  // Number of status bubbles currently shown. Starts at 1 (the first
-  // bubble is visible immediately on mount) and grows by 1 every
-  // STATUS_INTERVAL_MS. The cycle STOPS once shown reaches
-  // STATUS_MESSAGES.length — it does not wrap around.
-  const [shown, setShown] = useState(1);
+export function ThinkingIndicator({ label, startIndex = 0, count }: Props) {
+  const isControlled = typeof count === "number";
+  const maxAvailable = Math.max(0, STATUS_MESSAGES.length - startIndex);
+
+  // Uncontrolled fallback: starts at 1 bubble and grows every STATUS_INTERVAL_MS.
+  const [shown, setShown] = useState(maxAvailable > 0 ? 1 : 0);
 
   useEffect(() => {
+    if (isControlled) return;
+    if (maxAvailable <= 0) {
+      setShown(0);
+      return;
+    }
     let cancelled = false;
     let n = 1;
+    setShown(1);
     function tick() {
       if (cancelled) return;
-      if (n >= STATUS_MESSAGES.length) return; // cycle complete — stop
+      if (n >= maxAvailable) return; // cycle complete — stop
       n += 1;
       setShown(n);
       timeoutId = window.setTimeout(tick, STATUS_INTERVAL_MS);
@@ -86,14 +99,17 @@ export function ThinkingIndicator({ label }: Props) {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, []);
+  }, [isControlled, maxAvailable]);
 
-  const total = shown;
+  const total = Math.min(isControlled ? Math.max(0, count) : shown, maxAvailable);
+  if (total <= 0) return null;
+
+  const visibleMessages = STATUS_MESSAGES.slice(startIndex, startIndex + total);
 
   return (
     <div className={styles.stack} role="status" aria-live="polite" aria-label={label ?? "Thinking"}>
-      {Array.from({ length: total }, (_, i) => (
-        <div key={i} className={styles.bubble}>
+      {visibleMessages.map((msg, i) => (
+        <div key={startIndex + i} className={styles.bubble}>
           {/* Every bubble shows the dots animation — no "latest-only"
               gating. The dots bounce up-and-down in unison across all
               bubbles. */}
@@ -102,7 +118,7 @@ export function ThinkingIndicator({ label }: Props) {
             <span className={styles.dot} />
             <span className={styles.dot} />
           </div>
-          <div className={styles.text}>{STATUS_MESSAGES[i]}</div>
+          <div className={styles.text}>{msg}</div>
         </div>
       ))}
     </div>

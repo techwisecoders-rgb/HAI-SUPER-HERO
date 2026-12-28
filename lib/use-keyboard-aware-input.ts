@@ -1,10 +1,9 @@
 "use client";
 
 // useKeyboardAwareInput
-// Faithful React port of the original vanilla `visualViewport` listener that
-// keeps the chat input bar above the on-screen mobile keyboard. Returns a ref
-// to attach to the bar element. Component-scoped — cleanup on unmount is
-// automatic (fixes the original's setInterval-leak via global checks).
+// Keeps the chat shell sized to the active visualViewport so the flex-bottom
+// message bar always stays pinned right above the mobile keyboard without
+// overlapping or scrolling with the message list.
 
 import { useEffect, useRef } from "react";
 
@@ -15,15 +14,16 @@ export function useKeyboardAwareInput<T extends HTMLElement = HTMLDivElement>() 
     if (typeof window === "undefined") return;
 
     const el = ref.current;
-    if (!el) return;
+    const shell = el?.parentElement;
+    if (!el || !shell) return;
 
     const reposition = () => {
       const vv = (window as unknown as { visualViewport?: VisualViewport }).visualViewport;
       if (!vv) return;
-      // dvh already accounts for the keyboard in modern browsers; we use
-      // visualViewport to nudge the bar up by the difference just in case.
-      const offset = window.innerHeight - vv.height;
-      el.style.transform = offset > 0 ? `translateY(${-offset}px)` : "";
+      shell.style.height = `${vv.height}px`;
+      shell.style.maxHeight = `${vv.height}px`;
+      shell.style.top = `${vv.offsetTop}px`;
+      shell.style.bottom = "auto";
     };
 
     const vv = (window as unknown as { visualViewport?: VisualViewport }).visualViewport;
@@ -40,6 +40,10 @@ export function useKeyboardAwareInput<T extends HTMLElement = HTMLDivElement>() 
         vv.removeEventListener("scroll", reposition);
       }
       window.removeEventListener("resize", reposition);
+      shell.style.height = "";
+      shell.style.maxHeight = "";
+      shell.style.top = "";
+      shell.style.bottom = "";
     };
   }, []);
 

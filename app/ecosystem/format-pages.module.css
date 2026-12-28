@@ -1,0 +1,568 @@
+.page {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  background: #000000;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.shell {
+  width: min(430px, 100%);
+  height: 100%;
+  max-height: 100dvh;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Colored frame wrapper for each format page */
+.frameArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.themeOrange {
+  background: #ff6a00;
+}
+
+.themeYellow {
+  background: #ffff00;
+}
+
+.themePink {
+  background: #ff00a8;
+}
+
+.themeWhite {
+  background: #ffffff;
+}
+
+/* Top header block (Diary & Invitation) */
+.headerCard {
+  position: relative;
+  flex: 0 0 auto;
+  background: #0c1017;
+  border-radius: 6px;
+  padding: 12px 12px 10px;
+  box-sizing: border-box;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.diaryHeaderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatarBox {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: #f5df66;
+  border: 2px solid #f7e68b;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.diaryHeaderMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.closeX {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: #ff0000;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  z-index: 15;
+  padding: 2px 4px;
+  user-select: none;
+}
+
+.closeX:hover {
+  color: #ff4d4d;
+  transform: scale(1.08);
+}
+
+.diaryNameInput {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  width: 100%;
+  padding: 0 32px 0 0;
+}
+
+.diarySubRow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  overflow: visible;
+}
+
+.subMetaInput {
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #d1d5db;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.subMetaHandle {
+  text-align: left;
+}
+
+.subMetaSite {
+  text-align: left;
+  color: #cbd5e1;
+}
+
+.subMetaDate {
+  margin-left: auto;
+  text-align: right;
+  color: #d1d5db;
+}
+
+/* Invitation header rows */
+.inviteHeaderStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inviteFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inviteLabel {
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  min-width: 68px;
+}
+
+.inviteInput {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #f8fafc;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.98rem;
+  padding: 2px 30px 2px 0;
+}
+
+.inviteInput::placeholder {
+  color: #6b7280;
+}
+
+/* Main black content card */
+.bodyCard {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #000000;
+  border-radius: 6px;
+  padding: 12px 14px 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.cardScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+}
+
+.diaryHeading {
+  flex: 0 0 auto;
+  margin: 0 0 10px;
+  color: #ff4500;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.inviteHeading {
+  flex: 0 0 auto;
+  margin: 2px 0 10px;
+  color: #ffff00;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.letterHeading {
+  flex: 0 0 auto;
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.newsHeading {
+  flex: 0 0 auto;
+  margin: 0 0 10px;
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* Letter metadata block */
+.letterMetaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.letterFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.letterLabel {
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  min-width: 72px;
+  text-align: right;
+}
+
+.letterInput {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #f8fafc;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.96rem;
+  padding: 1px 0;
+}
+
+.letterInput::placeholder {
+  color: #6b7280;
+}
+
+.dearLine {
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 2px 0 6px;
+}
+
+/* Shared editable body area */
+.bodyTextarea {
+  flex: 1 0 auto;
+  min-height: 180px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  color: #f3f4f6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  padding: 0;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.bodyTextarea::placeholder {
+  color: #6b7280;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+/* Letter signature block */
+.signatureBlock {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.signatureLabel {
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.signatureInput {
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 0;
+  width: 100%;
+}
+
+.sigName {
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sigHandle {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sigSite {
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* News Paper image upload box */
+.newsUploadBox {
+  flex: 0 0 auto;
+  min-height: 128px;
+  max-height: 190px;
+  margin-bottom: 12px;
+  border: 1.5px dashed rgba(34, 211, 238, 0.5);
+  border-radius: 8px;
+  background: rgba(8, 20, 26, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.newsUploadTitle {
+  color: #e5e7eb;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.chooseImageBtn {
+  background: rgba(6, 78, 92, 0.45);
+  border: 1px solid rgba(34, 211, 238, 0.65);
+  color: #22d3ee;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.chooseImageBtn:hover {
+  background: rgba(6, 182, 212, 0.24);
+}
+
+.newsPreviewImg {
+  width: 100%;
+  height: 100%;
+  max-height: 170px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.newsReplaceBtn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(34, 211, 238, 0.7);
+  color: #22d3ee;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.hiddenFileInput {
+  display: none;
+}
+
+/* Bottom carousel pager row inside body card */
+.pagerRow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 0 8px;
+  background: #000000;
+  z-index: 10;
+}
+
+.pagerArrow {
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pagerArrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dotsPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+}
+
+.dotBtn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dotActive {
+  background: #ffffff;
+}
+
+.statusToast {
+  position: fixed;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 14, 23, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.6);
+  color: #e0f2fe;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* Fixed bottom navigation bar matching /universe and /ecosystem */
+.bottomNav {
+  flex: 0 0 auto;
+  width: 100%;
+  background: #000000;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  height: 64px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  z-index: 20;
+}
+
+.navItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  text-decoration: none;
+  color: #9ca3af;
+  font-family: inherit;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition: color 0.15s ease;
+}
+
+.navItem i {
+  font-size: 1.35rem;
+}
+
+.navItemActive,
+.navItem:hover {
+  color: #ffffff;
+}

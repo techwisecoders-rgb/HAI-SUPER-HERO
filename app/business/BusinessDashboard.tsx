@@ -240,7 +240,7 @@ export default function BusinessDashboard() {
           <section className={styles.infoCard}><Title icon="fa-circle-info" text="About Business" edit={() => openProfileModal("about")} /><p className={styles.description}>{profile?.description || ""}</p></section>
           <section className={styles.infoCard}><Title icon="fa-user-tie" text="About Business Owner" edit={() => openProfileModal("owner")} /><p className={styles.description}>{profile?.owner_bio || ""}</p>{profile?.owner_name && <p className={styles.ownerName}>{profile.owner_name}</p>}</section>
           <section className={styles.infoCard}><Title icon="fa-clock" text="Working Hours" edit={() => openProfileModal("hours")} /><p className={styles.description}><b>Monday – Saturday:</b> {profile?.working_hours?.["Monday-Saturday"] || "8:00 AM – 9:00 PM"}<br /><b>Sunday:</b> {profile?.working_hours?.Sunday || "9:00 AM – 2:00 PM"}</p></section>
-          <section className={styles.infoCard}><Title icon="fa-utensils" text="LISTINGS IN" edit={() => openProfileModal("listings")} /><div className={styles.linkGrid}>{data.listings.filter(x => x.active).map((x) => <a key={x.id} href={x.description || "#"} target="_blank" rel="noreferrer" className={`${styles.linkBox} ${styles.linkWeb}`}><i className="fa-solid fa-store" />{x.title}</a>)}</div>{!data.listings.length && <p className={styles.muted}></p>}</section>
+          <section className={styles.infoCard}><Title icon="fa-utensils" text="LISTINGS IN" edit={() => openProfileModal("listings")} /><div className={styles.linkGrid}>{data.listings.filter(x => x.active).map((x) => <a key={x.id} href={x.description || "#"} target="_blank" rel="noopener noreferrer" className={`${styles.linkBox} ${styles.linkWeb}`}><i className="fa-solid fa-store" />{x.title}</a>)}</div>{!data.listings.length && <p className={styles.muted}></p>}</section>
           <section className={styles.infoCard}><Title icon="fa-truck-fast" text="DELIVERY PLACES AVAILABLE" edit={() => openProfileModal("delivery")} /><div className={styles.tags}>{data.delivery_areas.filter(x => x.active).map((x) => <span key={x.id}><i className="fa-solid fa-location-dot" />{x.area}</span>)}</div></section>
           
           <section className={styles.infoCard}>
@@ -254,7 +254,7 @@ export default function BusinessDashboard() {
         <a
             href="https://maps.google.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgMaps}`}
         >
             <i className="fa-solid fa-location-dot" />
@@ -272,7 +272,7 @@ export default function BusinessDashboard() {
         <a
             href="https://example.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgWeb}`}
         >
             <i className="fa-solid fa-globe" />
@@ -298,7 +298,7 @@ export default function BusinessDashboard() {
         <a
             href="https://youtube.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgYt}`}
         >
             <i className="fa-brands fa-youtube" />
@@ -308,7 +308,7 @@ export default function BusinessDashboard() {
         <a
             href="https://twitter.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgTwitter}`}
         >
             <i className="fa-brands fa-x-twitter" />
@@ -318,7 +318,7 @@ export default function BusinessDashboard() {
         <a
             href="https://linkedin.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgLinkedin}`}
         >
             <i className="fa-brands fa-linkedin-in" />
@@ -328,7 +328,7 @@ export default function BusinessDashboard() {
         <a
             href="https://instagram.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgInsta}`}
         >
             <i className="fa-brands fa-instagram" />
@@ -338,7 +338,7 @@ export default function BusinessDashboard() {
         <a
             href="https://t.me"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgTelegram}`}
         >
             <i className="fa-brands fa-telegram" />
@@ -348,7 +348,7 @@ export default function BusinessDashboard() {
         <a
             href="https://whatsapp.com/channel"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgWaChannel}`}
         >
             <i className="fa-brands fa-whatsapp" />
@@ -358,7 +358,7 @@ export default function BusinessDashboard() {
         <a
             href="https://facebook.com"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`${styles.linkBox} ${styles.bgFacebook}`}
         >
             <i className="fa-brands fa-facebook-f" />
@@ -376,7 +376,7 @@ export default function BusinessDashboard() {
       <footer className={styles.footer}><button className={activeProfileTab === "home" ? styles.footerActive : styles.footerButton} onClick={() => setActiveProfileTab("home")}><i className="fa-solid fa-house" aria-hidden="true" /><span>Home</span></button><button className={activeProfileTab === "staff" ? styles.footerActive : styles.footerButton} onClick={() => setActiveProfileTab("staff")}><i className="fa-solid fa-id-badge" aria-hidden="true" /><span>Staff</span></button><button className={styles.footerButton} onClick={() => setProfileOpen(false)}><i className="fa-solid fa-border-all" aria-hidden="true" /><span>Info</span></button></footer>
     </div>}
 
-    {detail && <div className={styles.overlay}><button className={styles.closeOverlay} onClick={() => setDetail(null)}><i className="fa-solid fa-xmark" /></button><div className={styles.detailHeader}><h1>{detail.title}</h1><p>{detail.entry_type}</p></div><div className={styles.profileBody}>{detail.image_url && <img className={styles.detailImage} src={detail.image_url} alt={detail.title} />}<section className={styles.infoCard}><Title icon="fa-circle-info" text="Information & Description" /><p className={styles.description}>{detail.description || "No details specified."}</p></section><section className={styles.infoCard}><Title icon="fa-handshake" text="Direct Actions" /><a className={`${styles.actionButton} ${styles.whatsapp}`} href={`https://wa.me/${profile?.phone?.replace(/\D/g, "") || ""}`} target="_blank" rel="noreferrer"><i className="fa-brands fa-whatsapp" />Contact / Inquire</a>{profile?.phone && <a className={`${styles.actionButton} ${styles.call}`} href={`tel:${profile.phone}`}><i className="fa-solid fa-phone" />Call Business Now</a>}</section></div></div>}
+    {detail && <div className={styles.overlay}><button className={styles.closeOverlay} onClick={() => setDetail(null)}><i className="fa-solid fa-xmark" /></button><div className={styles.detailHeader}><h1>{detail.title}</h1><p>{detail.entry_type}</p></div><div className={styles.profileBody}>{detail.image_url && <img className={styles.detailImage} src={detail.image_url} alt={detail.title} />}<section className={styles.infoCard}><Title icon="fa-circle-info" text="Information & Description" /><p className={styles.description}>{detail.description || "No details specified."}</p></section><section className={styles.infoCard}><Title icon="fa-handshake" text="Direct Actions" /><a className={`${styles.actionButton} ${styles.whatsapp}`} href={`https://wa.me/${profile?.phone?.replace(/\D/g, "") || ""}`} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-whatsapp" />Contact / Inquire</a>{profile?.phone && <a className={`${styles.actionButton} ${styles.call}`} href={`tel:${profile.phone}`}><i className="fa-solid fa-phone" />Call Business Now</a>}</section></div></div>}
 
     {usersOpen && <div className={styles.usersOverlay}><div className={styles.usersPage}><button className={styles.closeUsers} onClick={() => setUsersOpen(false)}><i className="fa-solid fa-xmark" /></button><header className={styles.usersHeader}><div className={styles.usersSearch}><i className="fa-solid fa-magnifying-glass" /><input value={usersSearch} onChange={(e) => setUsersSearch(e.target.value.toLowerCase())} placeholder="SEARCH USERS..." /></div><button onClick={() => setUsersSearch("")}><i className="fa-solid fa-rotate-right" /></button></header><div className={styles.usersList}><p role="status">User-request notifications are not connected yet. Open Messages to view your conversations.</p></div></div></div>}
 

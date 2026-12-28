@@ -366,7 +366,7 @@
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  background: #2b3540;
+  background: #000000;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 70px;
 }
@@ -453,7 +453,7 @@
   height: 42px;
   margin: 0;
 
-  background: #2b3540;
+  background: #000000;
   border: none;
   border-radius: 22px;
 

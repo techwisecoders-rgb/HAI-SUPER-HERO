@@ -127,7 +127,7 @@ export default function WorkerDashboard() {
     <Section title="📄 Resume">
       <UploadZone label="Upload your resume (PDF or image)" pdf disabled={disabled} upload={files => upload(files, "resumeUrl")} />
       {safeLink(profile.resume_url || "") && <div className={cx("resume-image-container")}>
-        <a href={profile.resume_url!} target="_blank" rel="noreferrer">Open / download resume</a>
+        <a href={profile.resume_url!} target="_blank" rel="noopener noreferrer">Open / download resume</a>
         {!/\.pdf(?:[?#]|$)/i.test(profile.resume_url!) && <img className={cx("resume-preview")} src={profile.resume_url!} alt="Resume" />}
         <button type="button" disabled={disabled} onClick={() => void perform(() => patch({ resumeUrl: null }))}>❌ Remove resume</button>
       </div>}
@@ -153,7 +153,7 @@ export default function WorkerDashboard() {
     </Section>
     <Section title="🏆 Featured At" edit={() => openEditor("featured")}><div className={cx("featured-list")}>{profile.featured.length ? profile.featured.map((item, i) => <span key={i} className={cx("featured-chip")}>{item}</span>) : "➕ Add badges."}</div></Section>
     <Section title="📁 My Documents"><div className={cx("documents-grid")}>{["Official Enrollment Letter", "Worker ID Card"].map(title => <div key={title} className={cx("doc-card")}><h3 className={cx("doc-title")}>{title}</h3><p className={cx("doc-status")}>Not yet issued</p><button type="button" className={cx("btn-doc-view", "dark")} onClick={() => setNotice(`${title} is not yet issued. Contact admin in chat.`)}>View {title === "Worker ID Card" ? "ID" : "Letter"}</button></div>)}</div></Section>
-    <Section title="🌐 Social Media & Links" edit={() => openEditor("social")}><div className={cx("social-links")}>{profile.social_links.map((link, index) => safeLink(link.url) ? <a key={index} className={cx("social-link")} href={safeLink(link.url)} target="_blank" rel="noreferrer">🔗 {link.label}</a> : <span key={index}>{link.label} (invalid link)</span>)}{!profile.social_links.length && ""}</div></Section>
+    <Section title="🌐 Social Media & Links" edit={() => openEditor("social")}><div className={cx("social-links")}>{profile.social_links.map((link, index) => safeLink(link.url) ? <a key={index} className={cx("social-link")} href={safeLink(link.url)} target="_blank" rel="noopener noreferrer">🔗 {link.label}</a> : <span key={index}>{link.label} (invalid link)</span>)}{!profile.social_links.length && ""}</div></Section>
     <button type="button" className={cx("floating-bell-btn")} aria-label="Notifications and job requests" onClick={() => setPanel("jobs")}><i className="fa-solid fa-bell" aria-hidden="true" /></button>
     <div className={cx("message-area")}><div className={cx("message-inner")}><button type="button" className={cx("user-button")} aria-label="Edit worker profile">🎓</button><Link className={cx("message-box")} href="/chat">Message here..Convey me</Link></div></div>
     {notice && <div role="status" className={cx("message-status", "show")}>{notice}</div>}

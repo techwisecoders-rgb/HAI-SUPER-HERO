@@ -10,7 +10,7 @@ import { SESSION_COOKIE, APP_USER_COOKIE, APP_EMAIL_COOKIE } from "@/lib/cookies
 import { useAuth, notifyAuthChanged } from "@/lib/use-auth";
 import { CONTACT } from "@/content";
 import type { Message, ContactSettings } from "@/types";
-import { ThinkingIndicator } from "@/components/ThinkingIndicator";
+import { ThinkingIndicator, STATUS_INTERVAL_MS, STATUS_MESSAGES } from "@/components/ThinkingIndicator";
 import PortalMenu from "@/components/PortalMenu";
 import {
   fireDesktopNotification,
@@ -67,12 +67,17 @@ function ChatInner() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [thinkingCycle, setThinkingCycle] = useState<{
+    segments: Array<{ userMessageId: string; startIndex: number }>;
+    totalShown: number;
+  }>({ segments: [], totalShown: 0 });
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [contact, setContact] = useState<ContactSettings>({ phone: CONTACT.phone, whatsapp: CONTACT.whatsapp });
   const [portalOpen, setPortalOpen] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const barRef = useKeyboardAwareInput<HTMLDivElement>();
   const specialReplyStateRef = useRef<SpecialReplyState>({ hasMessagedBefore: false, workCompletions: 0 });
+  const pricingRedirectedRef = useRef(false);
 
   const isNewChat = params.get("new") === "1";
   useEffect(() => {
@@ -128,8 +133,8 @@ function ChatInner() {
     const list = document.querySelector(`.${styles.list}`) as HTMLElement | null;
     if (!shell || !list) return;
     if (theme === "dark") {
-      shell.style.background = "#1e2932";
-      list.style.background = "#2b3540";
+      shell.style.background = "#000000";
+      list.style.background = "#000000";
     } else {
       shell.style.background = "#f0f4f8";
       list.style.background = "#e8eef4";
@@ -356,9 +361,87 @@ function ChatInner() {
     };
   }, [sessionId]);
 
+  let latestUserMessageId: string | null = null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].sender_type === "user") {
+      latestUserMessageId = messages[i].id;
+      break;
+    }
+  }
+
+  useEffect(() => {
+    if (!thinking) {
+      setThinkingCycle({ segments: [], totalShown: 0 });
+      return;
+    }
+    if (!latestUserMessageId) return;
+
+    setThinkingCycle((prev) => {
+      if (prev.segments.some((s) => s.userMessageId === latestUserMessageId)) {
+        return prev;
+      }
+      if (prev.segments.length === 0) {
+        return {
+          segments: [{ userMessageId: latestUserMessageId, startIndex: 0 }],
+          totalShown: 1,
+        };
+      }
+      const nextStart = prev.totalShown;
+      const nextTotal = nextStart < STATUS_MESSAGES.length ? nextStart + 1 : nextStart;
+      return {
+        segments: [...prev.segments, { userMessageId: latestUserMessageId, startIndex: nextStart }],
+        totalShown: nextTotal,
+      };
+    });
+  }, [thinking, latestUserMessageId]);
+
+  useEffect(() => {
+    if (!thinking || !latestUserMessageId) return;
+    const id = window.setInterval(() => {
+      setThinkingCycle((prev) => {
+        if (prev.segments.length === 0 || prev.totalShown >= STATUS_MESSAGES.length) {
+          return prev;
+        }
+        return {
+          ...prev,
+          totalShown: prev.totalShown + 1,
+        };
+      });
+    }, STATUS_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [thinking, latestUserMessageId]);
+
+  useEffect(() => {
+    if (!thinking) {
+      pricingRedirectedRef.current = false;
+      return;
+    }
+    if (pricingRedirectedRef.current) return;
+    if (thinkingCycle.totalShown >= STATUS_MESSAGES.length) {
+      const timer = window.setTimeout(() => {
+        pricingRedirectedRef.current = true;
+        router.push("/pricing");
+      }, 800);
+      return () => window.clearTimeout(timer);
+    }
+  }, [thinking, thinkingCycle.totalShown, router]);
+
+  const segmentByUserMsgId = new Map<string, { startIndex: number; count: number }>();
+  for (let i = 0; i < thinkingCycle.segments.length; i++) {
+    const seg = thinkingCycle.segments[i];
+    const endIndex =
+      i + 1 < thinkingCycle.segments.length
+        ? thinkingCycle.segments[i + 1].startIndex
+        : thinkingCycle.totalShown;
+    const count = Math.max(0, endIndex - seg.startIndex);
+    if (count > 0) {
+      segmentByUserMsgId.set(seg.userMessageId, { startIndex: seg.startIndex, count });
+    }
+  }
+
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, thinkingCycle.totalShown]);
 
   const send = useCallback(async () => {
     const text = draft.trim();
@@ -428,9 +511,9 @@ function ChatInner() {
           <button
   type="button"
   className={`${styles.topIcon} ${styles.topIconLink}`}
-  onClick={() => window.open("https://www.idealsir.com", "_blank")}
-  aria-label="About us"
-  title="About us"
+  onClick={() => router.push("/pricing")}
+  aria-label="Pricing"
+  title="Pricing"
 >
   ✨
 </button>
@@ -457,22 +540,55 @@ function ChatInner() {
       </div>
 
       <div ref={listRef} className={styles.list}>
+        {messages.length === 0 && (
+          <button
+            type="button"
+            className={styles.emptyHero}
+            onClick={() => router.push("/universe")}
+            aria-label="Open HAI Universe"
+          >
+            <span className={styles.emptyHeroIcons} aria-hidden="true">
+              ✨ 🪄
+            </span>
+            <span className={styles.emptyHeroTitle}>Experience The Magic</span>
+          </button>
+        )}
         <div className={styles.messages}>
-          {messages.map((m) => {
-            const isUser = m.sender_type === "user";
-            const isAuto = m.sender_type === "auto";
-            return (
-              <div key={m.id} className={`${styles.msgRow} ${isUser ? styles.msgUser : styles.msgAdmin} ${isAuto ? styles.msgAuto : ""}`}>
-                <div className={styles.bubble} data-message-bubble="1">
-                  <div className={styles.bubbleText}>{m.text}</div>
-                  <div className={styles.bubbleTime}>{formatTime(m.created_at)}</div>
+          {(() => {
+            let currentTurnUserId: string | null = null;
+            return messages.map((m, idx) => {
+              const isUser = m.sender_type === "user";
+              const isAuto = m.sender_type === "auto";
+              if (isUser) {
+                currentTurnUserId = m.id;
+              } else if (m.sender_type === "admin") {
+                currentTurnUserId = null;
+              }
+              const nextMsg = messages[idx + 1];
+              const isEndOfTurn = !nextMsg || nextMsg.sender_type === "user";
+              const seg =
+                thinking && isEndOfTurn && currentTurnUserId
+                  ? segmentByUserMsgId.get(currentTurnUserId)
+                  : undefined;
+
+              return (
+                <div key={m.id} style={{ display: "contents" }}>
+                  <div className={`${styles.msgRow} ${isUser ? styles.msgUser : styles.msgAdmin} ${isAuto ? styles.msgAuto : ""}`}>
+                    <div className={styles.bubble} data-message-bubble="1">
+                      <div className={styles.bubbleText}>{m.text}</div>
+                      <div className={styles.bubbleTime}>{formatTime(m.created_at)}</div>
+                    </div>
+                  </div>
+                  {seg && (
+                    <ThinkingIndicator
+                      startIndex={seg.startIndex}
+                      count={seg.count}
+                    />
+                  )}
                 </div>
-              </div>
-            );
-          })}
-          {thinking && (
-            <ThinkingIndicator key={messages.filter((m) => m.sender_type === "user").length} />
-          )}
+              );
+            });
+          })()}
         </div>
       </div>
   {!portalOpen && (
