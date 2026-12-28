@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/server";
 
-export interface UniverseAccount {
+interface UniverseAccount {
   id: string;
   name: string;
   model_handles: string[];
@@ -10,7 +10,7 @@ export interface UniverseAccount {
   created_at?: string;
 }
 
-export interface UniversePost {
+interface UniversePost {
   id: string;
   account_id?: string | null;
   name: string;
@@ -27,7 +27,7 @@ export interface UniversePost {
   created_at?: string;
 }
 
-export const DEFAULT_UNIVERSE_POSTS: UniversePost[] = [
+const DEFAULT_UNIVERSE_POSTS: UniversePost[] = [
   {
     id: "default-chatgpt",
     name: "Chat GPT",
