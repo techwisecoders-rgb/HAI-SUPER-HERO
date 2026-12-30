@@ -4,12 +4,20 @@
   display: flex;
   flex-direction: column;
   position: fixed;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, 100%);
+  height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   background: #000000;
   overflow: hidden;
+  overscroll-behavior: none;
+  box-sizing: border-box;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .portalOpen .bar {
@@ -336,42 +344,6 @@
   -webkit-overflow-scrolling: touch;
 }
 
-
-.emptyHero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 20px 16px 12px;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.emptyHero:hover {
-  transform: scale(1.02);
-  opacity: 0.94;
-}
-
-.emptyHeroIcons {
-  font-size: clamp(32px, 6vw, 44px);
-  line-height: 1.1;
-  margin-bottom: 10px;
-}
-
-.emptyHeroTitle {
-  margin: 0;
-  font-family: "Courier New", Courier, Georgia, serif;
-  font-size: clamp(24px, 5.2vw, 38px);
-  font-weight: 700;
-  color: #ffff00;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-}
-
 .messages {
   display: flex;
   flex-direction: column;
@@ -566,7 +538,7 @@
 }
 
 @media (max-width: 768px) {
-  .shell { position: fixed; inset: 0; width: 100%; height: 100dvh; max-height: 100dvh; overflow: hidden; }
+  .shell { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(430px, 100%); height: 100dvh; max-height: 100dvh; overflow: hidden; overscroll-behavior: none; }
   .top { flex: 0 0 auto; }
   .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .bar { flex: 0 0 auto; position: relative; z-index: 20; padding: 8px 10px; background: #000000; border-top: 1px solid rgba(255, 255, 255, 0.14); }
@@ -612,3 +584,119 @@
   .popularSearches h2{font-size:15px;padding:2px 34px 2px 9px;white-space:nowrap;}
   .searchIcon{right:10px;width:17px;height:17px;}
 }
+
+/* ----- Info card after "Your super hero is ready" ----- */
+.infoCardWrap {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 6px 0 4px;
+}
+
+.infoCard {
+  position: relative;
+  width: min(460px, 100%);
+  background: #fff7e3;
+  border: 1.5px solid #f4c15d;
+  border-left: 5px solid #f0a500;
+  border-radius: 6px;
+  padding: 14px 16px 16px;
+  color: #4e3d18;
+  box-sizing: border-box;
+  font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+.infoCardClose {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: #5c491d;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.infoCardClose:hover {
+  color: #1f2937;
+}
+
+.infoCardRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.infoCardIcon {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+}
+
+.infoCardBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 14px;
+}
+
+.infoCardTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: #4a3b18;
+  margin: 0 0 4px;
+}
+
+.infoCardText {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #5b4922;
+}
+
+.infoCardText strong {
+  color: #3f3112;
+  font-weight: 800;
+}
+
+.infoCardBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 16px;
+  border-radius: 9999px;
+  background: #4ce3ed;
+  color: #000000;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.infoCardBtn:hover {
+  filter: brightness(0.96);
+  transform: translateY(-1px);
+}
+
+/* Always render header/welcome cleanly inside the 430px mobile frame (matching /universe) */
+.shell .topActions { padding: 7px 8px 3px 52px; gap: 6px; }
+.shell .topIcon { width: 34px; height: 34px; border-width: 1.5px; }
+.shell .topIcon svg { width: 17px; height: 17px; }
+.shell .popularSearches { border-width: 2px; }
+.shell .popularSearches h2 { font-size: 14px; padding: 2px 32px 2px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell .searchIcon { right: 10px; width: 16px; height: 16px; }
+.shell .portalTrigger { font-size: 1.8rem; top: 10px; left: 10px; }
+.shell .welcomeSection { padding: 2px 10px 6px; }
+.shell .welcomeRow { gap: 16px; margin-bottom: 6px; }
+.shell .welcomeIcon { width: 32px; height: 32px; }
+.shell .welcomeTitle { font-size: 20px; margin-bottom: 2px; }
+.shell .welcomeText { font-size: 13.5px; }
+.shell .bar { flex: 0 0 auto; position: relative; z-index: 20; padding: 8px 10px; background: #000000; border-top: 1px solid rgba(255, 255, 255, 0.14); }

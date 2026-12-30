@@ -147,8 +147,8 @@
   width: 64px;
   aspect-ratio: 1 / 1.08;
   border-radius: 8px;
-  background: #ffff00;
-  border: 2px solid transparent;
+  background: #000000;
+  border: none;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -222,9 +222,9 @@
   height: 44px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 2px;
-  background: #f4d35e;
-  border: 2px solid #f7e49c;
+  border-radius: 0;
+  background: #000000;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,6 +234,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .postAuthorInfo {

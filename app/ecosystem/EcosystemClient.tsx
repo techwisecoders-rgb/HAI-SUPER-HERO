@@ -446,7 +446,6 @@ export default function EcosystemClient() {
               <button
                 className={styles.hubCard}
                 type="button"
-                onClick={() => handleCardClick("ACKNOWLEDGEMENT")}
               >
                 <div className={styles.hubCardIcon}>
                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -459,7 +458,6 @@ export default function EcosystemClient() {
               <button
                 className={styles.hubCard}
                 type="button"
-                onClick={() => handleCardClick("FEEDBACK")}
               >
                 <div className={styles.hubCardIcon}>
                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -472,7 +470,6 @@ export default function EcosystemClient() {
               <button
                 className={styles.hubCard}
                 type="button"
-                onClick={() => handleCardClick("GUIDE")}
               >
                 <div className={styles.hubCardIcon}>
                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -482,18 +479,14 @@ export default function EcosystemClient() {
                 <span className={styles.hubCardLabel}>GUIDE</span>
               </button>
 
-              <button
-                className={styles.hubCard}
-                type="button"
-                onClick={() => handleCardClick("TASKS")}
-              >
+              <Link href="/chat" className={styles.hubCard}>
                 <div className={styles.hubCardIcon}>
                   <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M9 3.5a1.5 1.5 0 0 0-1.4 1H6A2.5 2.5 0 0 0 3.5 7v12A2.5 2.5 0 0 0 6 21.5h12a2.5 2.5 0 0 0 2.5-2.5V7A2.5 2.5 0 0 0 18 4.5h-1.6a1.5 1.5 0 0 0-1.4-1H9zm.5 2h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1zm-1.7 5.2 1.25 1.25 2.75-2.75 1.2 1.2-3.95 3.95-2.45-2.45 1.2-1.2zm6.7.3h3a.8.8 0 0 1 0 1.6h-3a.8.8 0 0 1 0-1.6zm-6.7 5.2 1.25 1.25 2.75-2.75 1.2 1.2-3.95 3.95-2.45-2.45 1.2-1.2zm6.7.3h3a.8.8 0 0 1 0 1.6h-3a.8.8 0 0 1 0-1.6z" />
                   </svg>
                 </div>
                 <span className={styles.hubCardLabel}>TASKS</span>
-              </button>
+              </Link>
             </div>
           </div>
         </section>

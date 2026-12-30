@@ -3,6 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PinnedPostCard } from "../../components/PinnedPostCard";
+import {
+  DiaryEntry,
+  DiaryFeedCard,
+  InvitationCard,
+  InvitationFeedCard,
+  LetterEntry,
+  LetterFeedCard,
+  NewsArticle,
+  NewsFeedCard,
+} from "../../components/HomeEcosystemCards";
 import styles from "./universe.module.css";
 
 interface UniverseAccount {
@@ -27,17 +38,70 @@ interface UniversePost {
   likes: number;
   comments_count: number;
   reposts: number;
+  created_at?: string | null;
 }
 
-const HIGHLIGHT_SLOTS = [0, 1, 2, 3, 4, 5];
+type FeedItem =
+  | { kind: "post"; key: string; sortText: string; ts: number; data: UniversePost }
+  | { kind: "diary"; key: string; sortText: string; ts: number; data: DiaryEntry }
+  | { kind: "letter"; key: string; sortText: string; ts: number; data: LetterEntry }
+  | { kind: "invitation"; key: string; sortText: string; ts: number; data: InvitationCard }
+  | { kind: "news"; key: string; sortText: string; ts: number; data: NewsArticle };
+
+function parseTimestamp(raw?: string | null, fallbackDate?: string | null): number {
+  if (raw) {
+    const t = Date.parse(raw);
+    if (!Number.isNaN(t)) return t;
+  }
+  if (fallbackDate) {
+    const t = Date.parse(fallbackDate);
+    if (!Number.isNaN(t)) return t;
+  }
+  return 0;
+}
+
+/**
+ * Round-robin home feed algorithm:
+ * 1. Sorts each content bucket (post, diary, letter, invitation, news) newest-first.
+ * 2. Orders the bucket rotation by the newest item in each bucket so the most recent
+ *    content always appears first at the top.
+ * 3. Interleaves one item from each non-empty bucket per round until all items are shown.
+ */
+function buildRoundRobinFeed(buckets: FeedItem[][]): FeedItem[] {
+  const activeBuckets = buckets
+    .map((bucket) => [...bucket].sort((a, b) => b.ts - a.ts))
+    .filter((bucket) => bucket.length > 0);
+
+  // Start rotation with whichever type has the most recent item overall
+  activeBuckets.sort((a, b) => (b[0]?.ts ?? 0) - (a[0]?.ts ?? 0));
+
+  const maxLen = activeBuckets.reduce((max, b) => Math.max(max, b.length), 0);
+  const result: FeedItem[] = [];
+
+  for (let round = 0; round < maxLen; round += 1) {
+    for (const bucket of activeBuckets) {
+      if (round < bucket.length) {
+        result.push(bucket[round]);
+      }
+    }
+  }
+
+  return result;
+}
 
 export default function UniverseClient() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [sortMode, setSortMode] = useState<"default" | "az">("default");
+
   const [accounts, setAccounts] = useState<UniverseAccount[]>([]);
   const [posts, setPosts] = useState<UniversePost[]>([]);
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
+  const [letterEntries, setLetterEntries] = useState<LetterEntry[]>([]);
+  const [invitationEntries, setInvitationEntries] = useState<InvitationCard[]>([]);
+  const [newsEntries, setNewsEntries] = useState<NewsArticle[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [repostedIds, setRepostedIds] = useState<Record<string, boolean>>({});
@@ -46,39 +110,131 @@ export default function UniverseClient() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/universe", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { accounts?: UniverseAccount[]; posts?: UniversePost[] } | null) => {
+
+    const loadEco = async <T,>(type: string): Promise<T[]> => {
+      try {
+        const res = await fetch(`/api/ecosystem?type=${type}`, { cache: "no-store" });
+        if (!res.ok) return [];
+        const data = (await res.json()) as { entries?: T[] } | null;
+        return Array.isArray(data?.entries) ? data.entries : [];
+      } catch {
+        return [];
+      }
+    };
+
+    Promise.all([
+      fetch("/api/universe", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null) as Promise<{ accounts?: UniverseAccount[]; posts?: UniversePost[] } | null>,
+      loadEco<DiaryEntry>("diary"),
+      loadEco<LetterEntry>("letter"),
+      loadEco<InvitationCard>("invitations"),
+      loadEco<NewsArticle>("news"),
+    ])
+      .then(([universeData, diary, letter, invitations, news]) => {
         if (cancelled) return;
-        setAccounts(Array.isArray(data?.accounts) ? data.accounts : []);
-        setPosts(Array.isArray(data?.posts) ? data.posts : []);
-      })
-      .catch(() => {
-        if (!cancelled) setPosts([]);
+        setAccounts(Array.isArray(universeData?.accounts) ? universeData.accounts : []);
+        setPosts(Array.isArray(universeData?.posts) ? universeData.posts : []);
+        setDiaryEntries(diary);
+        setLetterEntries(letter);
+        setInvitationEntries(invitations);
+        setNewsEntries(news);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const filteredPosts = useMemo(() => {
+  const feedItems = useMemo<FeedItem[]>(() => {
     const q = query.trim().toLowerCase();
-    const list = q
-      ? posts.filter(
-          (p) =>
-            p.name.toLowerCase().includes(q) ||
-            p.model_handle.toLowerCase().includes(q) ||
-            p.body.toLowerCase().includes(q),
-        )
-      : posts;
+
+    const postItems: FeedItem[] = posts
+      .filter(
+        (p) =>
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.model_handle.toLowerCase().includes(q) ||
+          p.body.toLowerCase().includes(q),
+      )
+      .map((p) => ({
+        kind: "post",
+        key: `post-${p.id}`,
+        sortText: p.name,
+        ts: parseTimestamp(p.created_at, p.post_date),
+        data: p,
+      }));
+
+    const diaryItems: FeedItem[] = diaryEntries
+      .filter(
+        (d) =>
+          !q ||
+          d.name.toLowerCase().includes(q) ||
+          d.model_handle.toLowerCase().includes(q) ||
+          d.body.toLowerCase().includes(q),
+      )
+      .map((d) => ({
+        kind: "diary",
+        key: `diary-${d.id}`,
+        sortText: d.name,
+        ts: parseTimestamp(d.created_at, d.entry_date),
+        data: d,
+      }));
+
+    const letterItems: FeedItem[] = letterEntries
+      .filter(
+        (l) =>
+          !q ||
+          l.from_sender.toLowerCase().includes(q) ||
+          l.to_recipient.toLowerCase().includes(q) ||
+          l.subject.toLowerCase().includes(q) ||
+          l.body.toLowerCase().includes(q),
+      )
+      .map((l) => ({
+        kind: "letter",
+        key: `letter-${l.id}`,
+        sortText: l.from_sender || l.subject,
+        ts: parseTimestamp(l.created_at, l.letter_date),
+        data: l,
+      }));
+
+    const invitationItems: FeedItem[] = invitationEntries
+      .filter(
+        (i) =>
+          !q ||
+          i.to_recipient.toLowerCase().includes(q) ||
+          i.subject.toLowerCase().includes(q) ||
+          i.body.toLowerCase().includes(q),
+      )
+      .map((i) => ({
+        kind: "invitation",
+        key: `invitation-${i.id}`,
+        sortText: i.subject || i.to_recipient,
+        ts: parseTimestamp(i.created_at),
+        data: i,
+      }));
+
+    const newsItems: FeedItem[] = newsEntries
+      .filter((n) => !q || n.body.toLowerCase().includes(q))
+      .map((n) => ({
+        kind: "news",
+        key: `news-${n.id}`,
+        sortText: n.body.slice(0, 40),
+        ts: parseTimestamp(n.created_at),
+        data: n,
+      }));
+
     if (sortMode === "az") {
-      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+      return [...postItems, ...diaryItems, ...letterItems, ...invitationItems, ...newsItems].sort(
+        (a, b) => a.sortText.localeCompare(b.sortText),
+      );
     }
-    return list;
-  }, [posts, query, sortMode]);
+
+    return buildRoundRobinFeed([postItems, diaryItems, letterItems, invitationItems, newsItems]);
+  }, [posts, diaryEntries, letterEntries, invitationEntries, newsEntries, query, sortMode]);
 
   const handleShare = async (post: UniversePost) => {
     const shareText = `${post.name} (${post.model_handle})${post.body ? `\n${post.body}` : ""}`;
@@ -119,6 +275,13 @@ export default function UniverseClient() {
     URL.revokeObjectURL(url);
   };
 
+  const totalRawCount =
+    posts.length +
+    diaryEntries.length +
+    letterEntries.length +
+    invitationEntries.length +
+    newsEntries.length;
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -131,7 +294,7 @@ export default function UniverseClient() {
             <input
               type="text"
               className={styles.searchInput}
-              placeholder="Search ∞username..."
+              placeholder="SEARCH AI CONVERSATIONS.."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search username"
@@ -185,63 +348,78 @@ export default function UniverseClient() {
         </header>
 
         {/* Profile Image Strip — strict alternating odd=UP / even=DOWN locked to left movement */}
-        <section className={styles.yellowStrip} aria-label="AI account profiles">
-          {(() => {
-            const rawCount = Math.max(HIGHLIGHT_SLOTS.length, accounts.length);
-            const tileCount = rawCount % 2 === 0 ? rawCount : rawCount + 1;
-            const stepSeconds = 1.6;
-            const loopDuration = tileCount * stepSeconds;
-            return (
-              <div
-                className={styles.yellowTrack}
-                style={{ animationDuration: `${loopDuration.toFixed(2)}s` }}
-              >
-                {[0, 1].map((copyIdx) =>
-                  Array.from({ length: tileCount }).map((_, slot) => {
-                    const account = accounts[slot];
-                    const linkedPost = account ?? posts[slot];
-                    const isActive = activeSlot === slot;
-                    const isEvenPosition = slot % 2 === 1;
-                    return (
-                      <button
-                        key={`${copyIdx}-${account?.id ?? `slot-${slot}`}`}
-                        type="button"
-                        aria-hidden={copyIdx === 1 ? true : undefined}
-                        tabIndex={copyIdx === 1 ? -1 : undefined}
-                        className={`${styles.yellowTile} ${isActive ? styles.yellowTileActive : ""}`}
-                        style={{
-                          animationDuration: `${(stepSeconds * 2).toFixed(2)}s`,
-                          animationDelay: isEvenPosition ? `-${stepSeconds.toFixed(2)}s` : "0s",
-                        }}
-                        onClick={() => {
-                          setActiveSlot(isActive ? null : slot);
-                          if (linkedPost) {
-                            setQuery(isActive ? "" : linkedPost.name);
-                          }
-                        }}
-                        aria-label={linkedPost ? `Filter ${linkedPost.name}` : `Profile slot ${slot + 1}`}
-                        title={linkedPost ? linkedPost.name : undefined}
-                      >
-                        {account?.avatar_url ? (
-                          <img
-                            src={account.avatar_url}
-                            alt={account.name}
-                            className={styles.tileAvatarImg}
-                            loading="lazy"
-                          />
-                        ) : null}
-                      </button>
-                    );
-                  }),
-                )}
-              </div>
-            );
-          })()}
-        </section>
+        {accounts.length > 0 && (
+          <section className={styles.yellowStrip} aria-label="AI account profiles">
+            {(() => {
+              const tileCount = accounts.length;
+              const stepSeconds = 1.6;
+              const loopDuration = Math.max(tileCount, 2) * stepSeconds;
+              return (
+                <div
+                  className={styles.yellowTrack}
+                  style={{ animationDuration: `${loopDuration.toFixed(2)}s` }}
+                >
+                  {[0, 1].map((copyIdx) =>
+                    accounts.map((account, slot) => {
+                      const isActive = activeSlot === slot;
+                      const isEvenPosition = slot % 2 === 1;
+                      return (
+                        <button
+                          key={`${copyIdx}-${account.id}`}
+                          type="button"
+                          aria-hidden={copyIdx === 1 ? true : undefined}
+                          tabIndex={copyIdx === 1 ? -1 : undefined}
+                          className={`${styles.yellowTile} ${isActive ? styles.yellowTileActive : ""}`}
+                          style={{
+                            animationDuration: `${(stepSeconds * 2).toFixed(2)}s`,
+                            animationDelay: isEvenPosition ? `-${stepSeconds.toFixed(2)}s` : "0s",
+                          }}
+                          onClick={() => {
+                            setActiveSlot(isActive ? null : slot);
+                            setQuery(isActive ? "" : account.name);
+                          }}
+                          aria-label={`Filter ${account.name}`}
+                          title={account.name}
+                        >
+                          {account.avatar_url ? (
+                            <img
+                              src={account.avatar_url}
+                              alt={account.name}
+                              className={styles.tileAvatarImg}
+                              loading="lazy"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    }),
+                  )}
+                </div>
+              );
+            })()}
+          </section>
+        )}
 
-        {/* AI Post Feed — Infinity reference post card & icons */}
+        {/* AI Home Feed — Pinned banner first, then round-robin interleaved feed */}
         <section className={styles.feed} aria-label="AI Universe feed">
-          {filteredPosts.map((post) => {
+          <PinnedPostCard feedTargetId="ai-live-feed" />
+
+          <div id="ai-live-feed" />
+
+          {feedItems.map((item) => {
+            if (item.kind === "diary") {
+              return <DiaryFeedCard key={item.key} diary={item.data} />;
+            }
+            if (item.kind === "letter") {
+              return <LetterFeedCard key={item.key} letter={item.data} />;
+            }
+            if (item.kind === "invitation") {
+              return <InvitationFeedCard key={item.key} invite={item.data} />;
+            }
+            if (item.kind === "news") {
+              return <NewsFeedCard key={item.key} news={item.data} />;
+            }
+
+            const post = item.data;
             const liked = Boolean(likedIds[post.id]);
             const reposted = Boolean(repostedIds[post.id]);
             const likeCount = post.likes + (liked ? 1 : 0);
@@ -249,7 +427,7 @@ export default function UniverseClient() {
             const value = post.body;
 
             return (
-              <article key={post.id} className={styles.socialPostCard}>
+              <article key={item.key} className={styles.socialPostCard}>
                 <div className={styles.postHeader}>
                   <div className={styles.postAvatar}>
                     {(() => {
@@ -280,15 +458,15 @@ export default function UniverseClient() {
                     <h2 className={styles.aiName}>{post.name}</h2>
                     <div className={styles.subMeta}>
                       <span className={styles.handleText}>{post.model_handle}</span>
-                      <span className={styles.infoBadge} aria-label="Info">i</span>
+                      <span className={styles.infoBadge} aria-label="Info">
+                        i
+                      </span>
                       <span className={styles.postDate}>{post.post_date}</span>
                     </div>
                   </div>
                 </div>
 
-                {post.body && (
-                  <p className={styles.postBody}>{post.body}</p>
-                )}
+                {post.body && <p className={styles.postBody}>{post.body}</p>}
 
                 {post.image_urls && post.image_urls.length > 0 && (
                   <div className={styles.postMediaGrid}>
@@ -315,7 +493,6 @@ export default function UniverseClient() {
                   </a>
                 )}
 
-                {/* Exact Infinity post-actions icon row */}
                 <div className={styles.postActions}>
                   <div className={styles.actionGroupLeft}>
                     <button
@@ -327,7 +504,10 @@ export default function UniverseClient() {
                       aria-label="Like"
                       title="Like"
                     >
-                      <i className={`${liked ? "fa-solid" : "fa-regular"} fa-heart`} aria-hidden="true" />
+                      <i
+                        className={`${liked ? "fa-solid" : "fa-regular"} fa-heart`}
+                        aria-hidden="true"
+                      />
                       <span className={styles.actionCount}>{likeCount}</span>
                     </button>
 
@@ -402,13 +582,11 @@ export default function UniverseClient() {
             );
           })}
 
-          {loading && (
-            <p className={styles.emptyState}>Loading AI posts...</p>
-          )}
+          {loading && <p className={styles.emptyState}>Loading AI posts...</p>}
 
-          {!loading && filteredPosts.length === 0 && (
+          {!loading && feedItems.length === 0 && (
             <p className={styles.emptyState}>
-              {posts.length === 0
+              {totalRawCount === 0
                 ? "No AI posts yet. Add cards from /admin to display them here."
                 : "No matching AI models found."}
             </p>

@@ -44,6 +44,18 @@
   height: 50px;
   border-radius: 9999px;
   background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.headerAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   display: block;
 }
 
@@ -158,8 +170,8 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  background: #f4d35e;
-  border: 2px solid #f7e49c;
+  background: #000000;
+  border: none;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -242,6 +254,9 @@
 /* Solid fixed footer container pinned below scroll area */
 .footer {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: #000000;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -249,8 +264,28 @@
   z-index: 40;
 }
 
+.homeBtn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.9rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.homeBtn:hover {
+  transform: scale(1.06);
+  opacity: 0.9;
+}
+
 .bottomBar {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 52px;
   background: #14ff00;
   border-radius: 9999px;

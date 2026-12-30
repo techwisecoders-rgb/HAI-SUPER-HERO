@@ -74,10 +74,10 @@ function ChatInner() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [contact, setContact] = useState<ContactSettings>({ phone: CONTACT.phone, whatsapp: CONTACT.whatsapp });
   const [portalOpen, setPortalOpen] = useState(false);
+  const [infoDismissed, setInfoDismissed] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const barRef = useKeyboardAwareInput<HTMLDivElement>();
   const specialReplyStateRef = useRef<SpecialReplyState>({ hasMessagedBefore: false, workCompletions: 0 });
-  const pricingRedirectedRef = useRef(false);
 
   const isNewChat = params.get("new") === "1";
   useEffect(() => {
@@ -411,20 +411,6 @@ function ChatInner() {
     return () => window.clearInterval(id);
   }, [thinking, latestUserMessageId]);
 
-  useEffect(() => {
-    if (!thinking) {
-      pricingRedirectedRef.current = false;
-      return;
-    }
-    if (pricingRedirectedRef.current) return;
-    if (thinkingCycle.totalShown >= STATUS_MESSAGES.length) {
-      const timer = window.setTimeout(() => {
-        pricingRedirectedRef.current = true;
-        router.push("/pricing");
-      }, 800);
-      return () => window.clearTimeout(timer);
-    }
-  }, [thinking, thinkingCycle.totalShown, router]);
 
   const segmentByUserMsgId = new Map<string, { startIndex: number; count: number }>();
   for (let i = 0; i < thinkingCycle.segments.length; i++) {
@@ -511,9 +497,9 @@ function ChatInner() {
           <button
   type="button"
   className={`${styles.topIcon} ${styles.topIconLink}`}
-  onClick={() => router.push("/pricing")}
-  aria-label="Pricing"
-  title="Pricing"
+  onClick={() => router.push("/universe")}
+  aria-label="Open Universe"
+  title="Universe"
 >
   ✨
 </button>
@@ -540,19 +526,6 @@ function ChatInner() {
       </div>
 
       <div ref={listRef} className={styles.list}>
-        {messages.length === 0 && (
-          <button
-            type="button"
-            className={styles.emptyHero}
-            onClick={() => router.push("/universe")}
-            aria-label="Open HAI Universe"
-          >
-            <span className={styles.emptyHeroIcons} aria-hidden="true">
-              ✨ 🪄
-            </span>
-            <span className={styles.emptyHeroTitle}>Experience The Magic</span>
-          </button>
-        )}
         <div className={styles.messages}>
           {(() => {
             let currentTurnUserId: string | null = null;
@@ -571,6 +544,11 @@ function ChatInner() {
                   ? segmentByUserMsgId.get(currentTurnUserId)
                   : undefined;
 
+              const showInfoCard =
+                !infoDismissed &&
+                !isUser &&
+                /super\s*hero\s+is\s+ready/i.test(m.text);
+
               return (
                 <div key={m.id} style={{ display: "contents" }}>
                   <div className={`${styles.msgRow} ${isUser ? styles.msgUser : styles.msgAdmin} ${isAuto ? styles.msgAuto : ""}`}>
@@ -579,11 +557,111 @@ function ChatInner() {
                       <div className={styles.bubbleTime}>{formatTime(m.created_at)}</div>
                     </div>
                   </div>
+                  {showInfoCard && (
+                    <div className={styles.infoCardWrap}>
+                      <div className={styles.infoCard} role="note" aria-label="Info">
+                        <button
+                          type="button"
+                          className={styles.infoCardClose}
+                          onClick={() => setInfoDismissed(true)}
+                          aria-label="Dismiss info card"
+                        >
+                          ×
+                        </button>
+                        <div className={styles.infoCardRow}>
+                          <svg
+                            className={styles.infoCardIcon}
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M12 2.5 2.1 20.5h19.8L12 2.5Z"
+                              fill="#f59e0b"
+                              stroke="#d97706"
+                              strokeWidth="1"
+                              strokeLinejoin="round"
+                            />
+                            <rect x="11" y="9" width="2" height="6" rx="1" fill="#1f2937" />
+                            <circle cx="12" cy="17.5" r="1.15" fill="#1f2937" />
+                          </svg>
+                          <div className={styles.infoCardBody}>
+                            <div className={styles.infoCardTitle}>Info:</div>
+                            <p className={styles.infoCardText}>
+                              Currently, <strong>&ldquo;HAI&rdquo;</strong> is ongoing with the paid version.
+                              <br />
+                              To Adopt the free version,
+                              <br />
+                              Increase your scorecard high with platform usage.
+                            </p>
+                            <a
+                              href="https://companyinfinity.com"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={styles.infoCardBtn}
+                            >
+                              USE HUMAN&rsquo;S SOCIAL MEDIA PLATFORM
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   {seg && (
-                    <ThinkingIndicator
-                      startIndex={seg.startIndex}
-                      count={seg.count}
-                    />
+                    <>
+                      <ThinkingIndicator
+                        startIndex={seg.startIndex}
+                        count={seg.count}
+                      />
+                      {!infoDismissed && seg.startIndex + seg.count >= STATUS_MESSAGES.length && (
+                        <div className={styles.infoCardWrap}>
+                          <div className={styles.infoCard} role="note" aria-label="Info">
+                            <button
+                              type="button"
+                              className={styles.infoCardClose}
+                              onClick={() => setInfoDismissed(true)}
+                              aria-label="Dismiss info card"
+                            >
+                              ×
+                            </button>
+                            <div className={styles.infoCardRow}>
+                              <svg
+                                className={styles.infoCardIcon}
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M12 2.5 2.1 20.5h19.8L12 2.5Z"
+                                  fill="#f59e0b"
+                                  stroke="#d97706"
+                                  strokeWidth="1"
+                                  strokeLinejoin="round"
+                                />
+                                <rect x="11" y="9" width="2" height="6" rx="1" fill="#1f2937" />
+                                <circle cx="12" cy="17.5" r="1.15" fill="#1f2937" />
+                              </svg>
+                              <div className={styles.infoCardBody}>
+                                <div className={styles.infoCardTitle}>Info:</div>
+                                <p className={styles.infoCardText}>
+                                  Currently, <strong>&ldquo;HAI&rdquo;</strong> is ongoing with the paid version.
+                                  <br />
+                                  To Adopt the free version,
+                                  <br />
+                                  Increase your scorecard high with platform usage.
+                                </p>
+                                <a
+                                  href="https://companyinfinity.com"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.infoCardBtn}
+                                >
+                                  USE HUMAN&rsquo;S SOCIAL MEDIA PLATFORM
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               );

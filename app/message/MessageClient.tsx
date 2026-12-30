@@ -63,7 +63,6 @@ export default function MessageClient() {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     setPrompt("");
-    router.push("/pricing");
   };
 
   return (
@@ -71,7 +70,9 @@ export default function MessageClient() {
       <div className={styles.shell}>
         {/* Neon green AI CHAT top bar */}
         <header className={styles.header}>
-          <Link href="/universe" className={styles.headerAvatar} aria-label="Back to Universe" />
+          <Link href="/universe" className={styles.headerAvatar} aria-label="AI Group — Back to Universe">
+            <img src="/ai-group-dp.jpg" alt="AI Group" className={styles.headerAvatarImg} />
+          </Link>
 
           <div className={styles.headerTitleGroup}>
             <h1 className={styles.headerTitle}>AI CHAT</h1>
@@ -85,7 +86,6 @@ export default function MessageClient() {
             <button
               type="button"
               className={styles.headerIconBtn}
-              onClick={() => router.push("/pricing")}
               aria-label="Call"
               title="Call"
             >
@@ -94,7 +94,6 @@ export default function MessageClient() {
             <button
               type="button"
               className={styles.headerIconBtn}
-              onClick={() => router.push("/pricing")}
               aria-label="Video"
               title="Video"
             >
@@ -103,7 +102,6 @@ export default function MessageClient() {
             <button
               type="button"
               className={styles.headerIconBtn}
-              onClick={() => router.push("/pricing")}
               aria-label="Microphone"
               title="Microphone"
             >
@@ -112,7 +110,6 @@ export default function MessageClient() {
             <button
               type="button"
               className={styles.headerIconBtn}
-              onClick={() => router.push("/pricing")}
               aria-label="Audio"
               title="Audio"
             >
@@ -129,7 +126,6 @@ export default function MessageClient() {
             <button
               type="button"
               className={styles.headerIconBtn}
-              onClick={() => router.push("/pricing")}
               aria-label="Camera"
               title="Camera"
             >
@@ -176,6 +172,9 @@ export default function MessageClient() {
 
         {/* Fixed bottom footer container — messages never scroll behind/below it */}
         <footer className={styles.footer}>
+          <Link href="/universe" className={styles.homeBtn} aria-label="Home" title="Home">
+            <i className="fa-solid fa-house" aria-hidden="true" />
+          </Link>
           <form className={styles.bottomBar} onSubmit={handleSubmit}>
             <input
               type="text"
