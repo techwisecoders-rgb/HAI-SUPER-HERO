@@ -30,13 +30,13 @@ export async function GET() {
       supabase
         .from("ai_accounts")
         .select("id, name, model_handles, avatar_url")
-        .order("created_at", { ascending: true })
-        .order("id", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(50),
       supabase
         .from("ai_chat_messages")
         .select("id, account_id, name, model_handle, message_date, body, avatar_url, image_url, created_at")
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(200),
     ]);
 
