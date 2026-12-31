@@ -89,7 +89,8 @@ export async function GET(req: NextRequest) {
       supabase
         .from(table)
         .select("*")
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: typeParam === "invitations" })
+        .order("id", { ascending: true })
         .limit(100),
     ]);
 
