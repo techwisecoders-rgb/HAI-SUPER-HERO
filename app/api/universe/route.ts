@@ -81,12 +81,12 @@ export async function GET(req: NextRequest) {
     const accountById = new Map(accounts.map((a) => [a.id, a]));
     const accountByName = new Map(accounts.map((a) => [(a.name ?? "").trim().toLowerCase(), a]));
 
-    const rawPosts =
+    const rawPosts: UniversePost[] =
       !postsRes.error && postsRes.data && postsRes.data.length > 0
         ? (postsRes.data as UniversePost[])
         : requestedId
-          ? DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId)
-          : DEFAULT_UNIVERSE_POSTS;
+          ? (DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId) as UniversePost[])
+          : (DEFAULT_UNIVERSE_POSTS as UniversePost[]);
 
     const accountByHandle = new Map<string, UniverseAccount>();
     for (const a of accounts) {
