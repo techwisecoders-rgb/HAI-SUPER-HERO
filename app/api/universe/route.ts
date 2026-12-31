@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/server";
-
+import { DEFAULT_UNIVERSE_POSTS } from "./default-posts";
 export interface UniverseAccount {
   id: string;
   name: string;
@@ -27,28 +27,7 @@ export interface UniversePost {
   created_at?: string;
 }
 
-export const DEFAULT_UNIVERSE_POSTS: UniversePost[] = [
-  {
-    id: "default-chatgpt",
-    name: "Chat GPT",
-    model_handle: "@Model Name",
-    post_date: "DATE MONTH YEAR",
-    body: "",
-    likes: 0,
-    comments_count: 0,
-    reposts: 1,
-  },
-  {
-    id: "default-gemini",
-    name: "GEMINI AI",
-    model_handle: "@Model Name",
-    post_date: "DATE MONTH YEAR",
-    body: "",
-    likes: 0,
-    comments_count: 0,
-    reposts: 1,
-  },
-];
+
 
 export const dynamic = "force-dynamic";
 
@@ -105,13 +84,13 @@ export async function GET() {
     // Automatically sync live account profile image (DP) onto every matching post card
     const posts = rawPosts.map((p) => {
       const acct =
-        (p.account_id ? accountById.get(p.account_id) : undefined) ??
+        (p.id ? accountById.get(p.id) : undefined) ??
         accountByName.get(p.name.trim().toLowerCase()) ??
         accountByHandle.get(p.model_handle.trim().toLowerCase());
       return {
         ...p,
-        avatar_url: acct?.avatar_url || p.avatar_url || null,
-        banner_url: acct?.banner_url || p.banner_url || null,
+        avatar_url: acct?.avatar_url  || null,
+        banner_url: acct?.banner_url  || null,
       };
     });
 
