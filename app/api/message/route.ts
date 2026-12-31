@@ -35,7 +35,7 @@ export async function GET() {
       supabase
         .from("ai_chat_messages")
         .select("id, account_id, name, model_handle, message_date, body, avatar_url, image_url, created_at")
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(200),
     ]);
 
@@ -69,8 +69,8 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ accounts, messages });
+    return NextResponse.json({ accounts, messages }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
-    return NextResponse.json({ accounts: [], messages: [] });
+    return NextResponse.json({ accounts: [], messages: [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }

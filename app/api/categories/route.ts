@@ -6,6 +6,8 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/server";
 import { CATEGORIES } from "@/content";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
@@ -16,16 +18,16 @@ export async function GET() {
 
     // If the table is empty (e.g. SQL not run), fall back to bundled seed.
     if (!cats || cats.length === 0) {
-      return NextResponse.json({ categories: CATEGORIES });
+      return NextResponse.json({ categories: CATEGORIES }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     const merged = cats.map((c) => ({
       ...c,
       items: (items ?? []).filter((i) => i.category_id === c.id),
     }));
-    return NextResponse.json({ categories: merged });
+    return NextResponse.json({ categories: merged }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
     // Tables don't exist yet (SQL migrations not run). Fall back gracefully.
-    return NextResponse.json({ categories: CATEGORIES });
+    return NextResponse.json({ categories: CATEGORIES }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }

@@ -15,15 +15,18 @@ export async function GET() {
       .limit(1);
 
     if (error || !data || data.length === 0) {
-      return NextResponse.json({ message: "", updated_at: null });
+      return NextResponse.json({ message: "", updated_at: null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     const row = data[0] as { message?: string | null; updated_at?: string | null };
-    return NextResponse.json({
-      message: typeof row.message === "string" ? row.message : "",
-      updated_at: row.updated_at ?? null,
-    });
+    return NextResponse.json(
+      {
+        message: typeof row.message === "string" ? row.message : "",
+        updated_at: row.updated_at ?? null,
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
   } catch {
-    return NextResponse.json({ message: "", updated_at: null });
+    return NextResponse.json({ message: "", updated_at: null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }

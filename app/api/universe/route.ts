@@ -99,28 +99,34 @@ export async function GET(req: NextRequest) {
     // Automatically sync live account profile image (DP) onto every matching post card
     const posts = rawPosts.map((p) => {
       const acct =
-        (p.id ? accountById.get(p.id) : undefined) ??
+        (p.account_id ? accountById.get(p.account_id) : undefined) ??
         accountByName.get((p.name ?? "").trim().toLowerCase()) ??
         accountByHandle.get((p.model_handle ?? "").trim().toLowerCase());
       return {
         ...p,
-        avatar_url: acct?.avatar_url  || null,
-        banner_url: acct?.banner_url  || null,
+        avatar_url: acct?.avatar_url || p.avatar_url || null,
+        banner_url: acct?.banner_url || p.banner_url || null,
       };
     });
 
-    return NextResponse.json({
-      accounts,
-      posts,
-      source: postsRes.error || !postsRes.data?.length ? "fallback" : "supabase",
-    });
+    return NextResponse.json(
+      {
+        accounts,
+        posts,
+        source: postsRes.error || !postsRes.data?.length ? "fallback" : "supabase",
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
   } catch {
-    return NextResponse.json({
-      accounts: [],
-      posts: requestedId
-        ? DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId)
-        : DEFAULT_UNIVERSE_POSTS,
-      source: "fallback",
-    });
+    return NextResponse.json(
+      {
+        accounts: [],
+        posts: requestedId
+          ? DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId)
+          : DEFAULT_UNIVERSE_POSTS,
+        source: "fallback",
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } },
+    );
   }
 }

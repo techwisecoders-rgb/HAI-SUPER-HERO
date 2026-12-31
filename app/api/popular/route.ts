@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/server";
 import { POPULAR_QUERIES } from "@/content";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const supabase = getServiceSupabase();
@@ -13,10 +15,10 @@ export async function GET() {
       .select("*")
       .order("sort_order", { ascending: true });
     if (error || !data || data.length === 0) {
-      return NextResponse.json({ popular: POPULAR_QUERIES });
+      return NextResponse.json({ popular: POPULAR_QUERIES }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
-    return NextResponse.json({ popular: data });
+    return NextResponse.json({ popular: data }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
-    return NextResponse.json({ popular: POPULAR_QUERIES });
+    return NextResponse.json({ popular: POPULAR_QUERIES }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }

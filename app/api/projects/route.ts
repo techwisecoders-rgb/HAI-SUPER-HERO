@@ -8,6 +8,7 @@ import { PROJECTS } from "@/content";
 import type { ProjectPersonType, Project } from "@/types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 async function readProjects(): Promise<Project[]> {
   try {
@@ -28,13 +29,13 @@ export async function GET(req: Request): Promise<NextResponse> {
     if (typeParam && typeParam !== "") {
       const allowed: ProjectPersonType[] = ["users", "businesses", "workers"];
       if (!allowed.includes(typeParam as ProjectPersonType)) {
-        return NextResponse.json({ projects: projects });
+        return NextResponse.json({ projects }, { headers: { "Cache-Control": "no-store, max-age=0" } });
       }
       projects = projects.filter((p) => p.person_type === typeParam);
     }
-    return NextResponse.json({ projects });
+    return NextResponse.json({ projects }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
-    return NextResponse.json({ projects: await readProjects() });
+    return NextResponse.json({ projects: await readProjects() }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }
 

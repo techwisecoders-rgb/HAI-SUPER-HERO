@@ -117,12 +117,12 @@ export async function GET(req: NextRequest) {
             (typeof row.avatar_url === "string" ? row.avatar_url : null),
         };
       });
-      return NextResponse.json({ accounts, entries });
+      return NextResponse.json({ accounts, entries }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
-    return NextResponse.json({ accounts, entries: rawEntries });
+    return NextResponse.json({ accounts, entries: rawEntries }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
-    return NextResponse.json({ accounts: [], entries: [] });
+    return NextResponse.json({ accounts: [], entries: [] }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   }
 }
 
