@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ShareSheet, type SharePayload } from "../../components/ShareSheet";
+import { getEcosystemSharePath, getEcosystemShareUrl } from "../../lib/share-urls";
 import styles from "../ecosystem/format-pages.module.css";
 
 interface NewsArticle {
@@ -15,10 +17,13 @@ const EMPTY_DRAFT = {
   body: "",
 };
 
-export default function NewsClient() {
+export default function NewsClient({ initialId }: { initialId?: string } = {}) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const longPressRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [entries, setEntries] = useState<NewsArticle[]>([]);
   const [index, setIndex] = useState(0);
@@ -43,12 +48,17 @@ export default function NewsClient() {
         const list = Array.isArray(data.entries) ? data.entries : [];
         setEntries(list);
         if (list.length > 0) {
-          const first = list[0];
-          setIndex(0);
+          const foundIdx = initialId ? list.findIndex((item) => item.id === initialId) : -1;
+          const startIdx = foundIdx >= 0 ? foundIdx : 0;
+          const first = list[startIdx];
+          setIndex(startIdx);
           setDraft({
             image_url: first.image_url || "",
             body: first.body || "",
           });
+          if (first.id) {
+            window.history.replaceState(null, "", getEcosystemSharePath("news", first.id));
+          }
         }
       })
       .catch(() => {
@@ -57,11 +67,12 @@ export default function NewsClient() {
       .finally(() => {
         if (!cancelled) setLoaded(true);
       });
-    return () => {
+  return () => {
       cancelled = true;
       if (toastRef.current !== null) window.clearTimeout(toastRef.current);
+      if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     };
-  }, []);
+  }, [initialId]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -87,6 +98,9 @@ export default function NewsClient() {
         image_url: existing.image_url || "",
         body: existing.body || "",
       });
+      if (existing.id) {
+        window.history.replaceState(null, "", getEcosystemSharePath("news", existing.id));
+      }
     } else {
       setDraft(EMPTY_DRAFT);
     }
@@ -130,7 +144,7 @@ export default function NewsClient() {
   };
 
   const handleSave = async () => {
-    if (!draft.body.trim() && !draft.image_url.trim()) {
+    if (!(draft.body ?? "").trim() && !(draft.image_url ?? "").trim()) {
       showToast("Add an image or news text first");
       return;
     }
@@ -159,6 +173,45 @@ export default function NewsClient() {
     }
   };
 
+  const openShare = () => {
+    const active = entries[index];
+    if (!active?.id) return;
+    setSharePayload({
+      title: "AI News",
+      text: active.body || "",
+      url: getEcosystemShareUrl("news", active.id),
+    });
+  };
+
+  const clearLongPress = () => {
+    if (longPressRef.current !== null) {
+      window.clearTimeout(longPressRef.current);
+      longPressRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    clearLongPress();
+    longPressRef.current = window.setTimeout(() => {
+      openShare();
+      longPressRef.current = null;
+    }, 500);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearLongPress();
+    }
+  };
+
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -166,7 +219,7 @@ export default function NewsClient() {
           <div style={{ flex: 1, background: "#000000" }} />
         ) : (
         <div className={`${styles.frameArea} ${styles.themeWhite}`}>
-          <section className={styles.bodyCard} aria-label="News paper">
+          <section className={styles.bodyCard} aria-label="News paper" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <Link href="/ecosystem?view=hub" className={styles.closeX} aria-label="Close page" title="Close">
               X
             </Link>
@@ -174,49 +227,13 @@ export default function NewsClient() {
             <h1 className={styles.newsHeading}>NEWS PAPER</h1>
             <div className={styles.cardScroll}>
 
-            <div className={styles.newsUploadBox}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className={styles.hiddenFileInput}
-                onChange={handleFileChange}
-              />
-              {draft.image_url ? (
-                <>
-                  <img src={draft.image_url} alt="News visual" className={styles.newsPreviewImg} />
-                  <button
-                    type="button"
-                    className={styles.newsReplaceBtn}
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                  >
-                    {uploading ? "Uploading..." : "Change"}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className={styles.newsUploadTitle}>Add an image</p>
-                  <button
-                    type="button"
-                    className={styles.chooseImageBtn}
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                  >
-                    {uploading ? "Uploading..." : "Choose image"}
-                  </button>
-                </>
-              )}
-            </div>
+            {draft.image_url?.trim() ? (
+              <div className={styles.newsUploadBox}>
+                <img src={draft.image_url} alt="News visual" className={styles.newsPreviewImg} />
+              </div>
+            ) : null}
 
-            <textarea
-              ref={textareaRef}
-              className={styles.bodyTextarea}
-              placeholder="Write Here..."
-              value={draft.body}
-              onChange={(e) => setDraft((prev) => ({ ...prev, body: e.target.value }))}
-              aria-label="News body"
-            />
+            <div className={styles.bodyViewText}>{draft.body}</div>
 
             </div>
 
@@ -280,6 +297,7 @@ export default function NewsClient() {
         </nav>
       </div>
 
+      <ShareSheet payload={sharePayload} onClose={() => setSharePayload(null)} />
       {status ? <div className={styles.statusToast}>{status}</div> : null}
     </main>
   );

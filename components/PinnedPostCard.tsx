@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./PinnedPostCard.module.css";
 
 /* Exact /trending rainbow 3D letter colors */
@@ -79,6 +79,7 @@ export function PinnedPostCard({ feedTargetId = "ai-live-feed" }: PinnedPostCard
   const clockSvgRef = useRef<SVGSVGElement | null>(null);
   const clockRingRef = useRef<SVGCircleElement | null>(null);
   const secondHandRef = useRef<SVGLineElement | null>(null);
+  const [adminMessage, setAdminMessage] = useState("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -347,6 +348,22 @@ export function PinnedPostCard({ feedTargetId = "ai-live-feed" }: PinnedPostCard
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin-message", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { message?: string } | null) => {
+        if (cancelled || !data) return;
+        setAdminMessage(typeof data.message === "string" ? data.message : "");
+      })
+      .catch(() => {
+        /* leave empty if table not created yet */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleJumpToFeed = () => {
     const el = document.getElementById(feedTargetId);
     if (el) {
@@ -465,6 +482,13 @@ export function PinnedPostCard({ feedTargetId = "ai-live-feed" }: PinnedPostCard
           <i className="fa-solid fa-arrow-down" aria-hidden="true" />
         </button>
       </div>
+
+      {/* View-only Admin Message from Supabase admin_pinned_messages */}
+      {adminMessage?.trim() ? (
+        <section className={styles.adminMessageBox} aria-label="Admin message">
+          <div className={styles.adminMessageText}>{adminMessage}</div>
+        </section>
+      ) : null}
     </article>
   );
 }

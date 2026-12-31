@@ -71,6 +71,7 @@
 .avatarBox {
   width: 44px;
   height: 44px;
+  aspect-ratio: 1 / 1;
   flex-shrink: 0;
   background: #000000;
   border: none;
@@ -84,7 +85,7 @@
 .avatarImg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
 }
 
@@ -183,7 +184,7 @@
 }
 
 .inviteLabel {
-  color: #ffffff;
+  color: #ffff00;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.05rem;
   font-weight: 700;
@@ -253,7 +254,7 @@
 .letterHeading {
   flex: 0 0 auto;
   margin: 0 0 12px;
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.65rem;
   font-weight: 800;
@@ -264,7 +265,7 @@
 .newsHeading {
   flex: 0 0 auto;
   margin: 0 0 10px;
-  color: #ffffff;
+  color: #ffff00;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.65rem;
   font-weight: 800;
@@ -287,7 +288,7 @@
 }
 
 .letterLabel {
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.02rem;
   font-weight: 700;
@@ -311,7 +312,7 @@
 }
 
 .dearLine {
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.08rem;
   font-weight: 700;
@@ -356,7 +357,7 @@
 }
 
 .signatureLabel {
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.08rem;
   font-weight: 700;
@@ -565,4 +566,27 @@
 .navItemActive,
 .navItem:hover {
   color: #ffffff;
+}
+
+/* Read-only full-text display (never editable, never clipped) */
+.bodyViewText {
+  flex: 1 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+  color: #f3f4f6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.diaryNameInput,
+.inviteInput,
+.letterInput,
+.signatureInput {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }

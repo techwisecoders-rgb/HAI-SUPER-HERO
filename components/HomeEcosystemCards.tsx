@@ -156,7 +156,7 @@ export function NewsFeedCard({ news }: { news: NewsArticle }) {
           <h2 className={styles.newsHeading}>NEWS PAPER</h2>
 
           <div className={styles.cardScroll}>
-            {news.image_url ? (
+            {news.image_url?.trim() ? (
               <div className={styles.newsMediaBox}>
                 <img
                   src={news.image_url}

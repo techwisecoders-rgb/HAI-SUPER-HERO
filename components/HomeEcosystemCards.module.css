@@ -80,6 +80,8 @@
 .avatarBox {
   width: 42px;
   height: 42px;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
   flex-shrink: 0;
   background: #000000;
   overflow: hidden;
@@ -91,7 +93,7 @@
 .avatarImg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
 }
 
@@ -110,9 +112,9 @@
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .diarySubRow {
@@ -133,7 +135,8 @@
 .subDate {
   margin-left: auto;
   text-align: right;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 /* Invitation header rows */
@@ -150,7 +153,7 @@
 }
 
 .inviteLabel {
-  color: #ffffff;
+  color: #ffff00;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 0.96rem;
   font-weight: 700;
@@ -190,7 +193,7 @@
 
 .letterHeading {
   margin: 0 0 10px;
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.5rem;
   font-weight: 800;
@@ -210,7 +213,7 @@
 
 .newsHeading {
   margin: 0 0 10px;
-  color: #ffffff;
+  color: #ffff00;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.5rem;
   font-weight: 800;
@@ -234,7 +237,7 @@
 }
 
 .letterLabel {
-  color: #ffffff;
+  color: #ff55b8;
   font-size: 0.9rem;
   font-weight: 700;
   min-width: 68px;
@@ -251,7 +254,7 @@
 }
 
 .letterSalutation {
-  color: #ffffff;
+  color: #ff55b8;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 0.96rem;
   font-weight: 700;

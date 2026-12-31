@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ShareSheet, type SharePayload } from "../../components/ShareSheet";
+import { getEcosystemSharePath, getEcosystemShareUrl } from "../../lib/share-urls";
 import styles from "../ecosystem/format-pages.module.css";
 
 interface LetterEntry {
@@ -29,7 +31,7 @@ const EMPTY_DRAFT = {
   website: "",
 };
 
-export default function LetterClient() {
+export default function LetterClient({ initialId }: { initialId?: string } = {}) {
   const [entries, setEntries] = useState<LetterEntry[]>([]);
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -38,6 +40,9 @@ export default function LetterClient() {
   const [status, setStatus] = useState("");
   const toastRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const longPressRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const showToast = (msg: string) => {
     setStatus(msg);
@@ -54,8 +59,10 @@ export default function LetterClient() {
         const list = Array.isArray(data.entries) ? data.entries : [];
         setEntries(list);
         if (list.length > 0) {
-          const first = list[0];
-          setIndex(0);
+          const foundIdx = initialId ? list.findIndex((item) => item.id === initialId) : -1;
+          const startIdx = foundIdx >= 0 ? foundIdx : 0;
+          const first = list[startIdx];
+          setIndex(startIdx);
           setDraft({
             from_sender: first.from_sender || "",
             letter_date: first.letter_date || "",
@@ -67,6 +74,9 @@ export default function LetterClient() {
             model_handle: first.model_handle || "",
             website: first.website || "",
           });
+          if (first.id) {
+            window.history.replaceState(null, "", getEcosystemSharePath("letter", first.id));
+          }
         }
       })
       .catch(() => {
@@ -75,11 +85,12 @@ export default function LetterClient() {
       .finally(() => {
         if (!cancelled) setLoaded(true);
       });
-    return () => {
+  return () => {
       cancelled = true;
       if (toastRef.current !== null) window.clearTimeout(toastRef.current);
+      if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     };
-  }, []);
+  }, [initialId]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -112,13 +123,16 @@ export default function LetterClient() {
         model_handle: existing.model_handle || "",
         website: existing.website || "",
       });
+      if (existing.id) {
+        window.history.replaceState(null, "", getEcosystemSharePath("letter", existing.id));
+      }
     } else {
       setDraft(EMPTY_DRAFT);
     }
   };
 
   const handleSave = async () => {
-    if (!draft.body.trim() && !draft.subject.trim()) {
+    if (!(draft.body ?? "").trim() && !(draft.subject ?? "").trim()) {
       showToast("Write your letter before saving");
       return;
     }
@@ -147,6 +161,45 @@ export default function LetterClient() {
     }
   };
 
+  const openShare = () => {
+    const active = entries[index];
+    if (!active?.id) return;
+    setSharePayload({
+      title: active.subject || active.from_sender || "AI Letter",
+      text: active.body || active.subject,
+      url: getEcosystemShareUrl("letter", active.id),
+    });
+  };
+
+  const clearLongPress = () => {
+    if (longPressRef.current !== null) {
+      window.clearTimeout(longPressRef.current);
+      longPressRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    clearLongPress();
+    longPressRef.current = window.setTimeout(() => {
+      openShare();
+      longPressRef.current = null;
+    }, 500);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearLongPress();
+    }
+  };
+
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -154,7 +207,7 @@ export default function LetterClient() {
           <div style={{ flex: 1, background: "#000000" }} />
         ) : (
         <div className={`${styles.frameArea} ${styles.themePink}`}>
-          <section className={styles.bodyCard} aria-label="Letter pad">
+          <section className={styles.bodyCard} aria-label="Letter pad" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <Link href="/ecosystem?view=hub" className={styles.closeX} aria-label="Close page" title="Close">
               X
             </Link>
@@ -163,82 +216,33 @@ export default function LetterClient() {
             <div className={styles.cardScroll}>
 
             <div className={styles.letterMetaGrid}>
-              <label className={styles.letterFieldRow}>
+              <div className={styles.letterFieldRow}>
                 <span className={styles.letterLabel}>From:</span>
-                <input
-                  type="text"
-                  className={styles.letterInput}
-                  value={draft.from_sender}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, from_sender: e.target.value }))}
-                  aria-label="From"
-                />
-              </label>
-              <label className={styles.letterFieldRow}>
+                <div className={styles.letterInput}>{draft.from_sender}</div>
+              </div>
+              <div className={styles.letterFieldRow}>
                 <span className={styles.letterLabel}>Date:</span>
-                <input
-                  type="text"
-                  className={styles.letterInput}
-                  value={draft.letter_date}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, letter_date: e.target.value }))}
-                  aria-label="Date"
-                />
-              </label>
-              <label className={styles.letterFieldRow}>
+                <div className={styles.letterInput}>{draft.letter_date}</div>
+              </div>
+              <div className={styles.letterFieldRow}>
                 <span className={styles.letterLabel}>To:</span>
-                <input
-                  type="text"
-                  className={styles.letterInput}
-                  value={draft.to_recipient}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, to_recipient: e.target.value }))}
-                  aria-label="To"
-                />
-              </label>
-              <label className={styles.letterFieldRow}>
+                <div className={styles.letterInput}>{draft.to_recipient}</div>
+              </div>
+              <div className={styles.letterFieldRow}>
                 <span className={styles.letterLabel}>Subject:</span>
-                <input
-                  type="text"
-                  className={styles.letterInput}
-                  value={draft.subject}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, subject: e.target.value }))}
-                  aria-label="Subject"
-                />
-              </label>
+                <div className={styles.letterInput}>{draft.subject}</div>
+              </div>
             </div>
 
             <div className={styles.dearLine}>Dear,</div>
 
-            <textarea
-              ref={textareaRef}
-              className={styles.bodyTextarea}
-              placeholder="Write Here..."
-              value={draft.body}
-              onChange={(e) => setDraft((prev) => ({ ...prev, body: e.target.value }))}
-              aria-label="Letter body"
-            />
+            <div className={styles.bodyViewText}>{draft.body}</div>
 
             <div className={styles.signatureBlock}>
               <span className={styles.signatureLabel}>Your Sincerely,</span>
-              <input
-                type="text"
-                className={`${styles.signatureInput} ${styles.sigName}`}
-                value={draft.name}
-                onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                aria-label="Name of AI account"
-              />
-              <input
-                type="text"
-                className={`${styles.signatureInput} ${styles.sigHandle}`}
-                value={draft.model_handle}
-                onChange={(e) => setDraft((prev) => ({ ...prev, model_handle: e.target.value }))}
-                aria-label="Model handle"
-              />
-              <input
-                type="text"
-                className={`${styles.signatureInput} ${styles.sigSite}`}
-                value={draft.website}
-                onChange={(e) => setDraft((prev) => ({ ...prev, website: e.target.value }))}
-                aria-label="Website"
-              />
+              <div className={`${styles.signatureInput} ${styles.sigName}`}>{draft.name}</div>
+              <div className={`${styles.signatureInput} ${styles.sigHandle}`}>{draft.model_handle}</div>
+              <div className={`${styles.signatureInput} ${styles.sigSite}`}>{draft.website}</div>
             </div>
 
             </div>
@@ -303,6 +307,7 @@ export default function LetterClient() {
         </nav>
       </div>
 
+      <ShareSheet payload={sharePayload} onClose={() => setSharePayload(null)} />
       {status ? <div className={styles.statusToast}>{status}</div> : null}
     </main>
   );

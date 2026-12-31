@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ShareSheet, type SharePayload } from "../../components/ShareSheet";
+import { getEcosystemSharePath, getEcosystemShareUrl } from "../../lib/share-urls";
 import styles from "../ecosystem/format-pages.module.css";
 
 interface InvitationCard {
@@ -17,7 +19,7 @@ const EMPTY_DRAFT = {
   body: "",
 };
 
-export default function InvitationsClient() {
+export default function InvitationsClient({ initialId }: { initialId?: string } = {}) {
   const [entries, setEntries] = useState<InvitationCard[]>([]);
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -26,6 +28,9 @@ export default function InvitationsClient() {
   const [status, setStatus] = useState("");
   const toastRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const longPressRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const showToast = (msg: string) => {
     setStatus(msg);
@@ -42,13 +47,18 @@ export default function InvitationsClient() {
         const list = Array.isArray(data.entries) ? data.entries : [];
         setEntries(list);
         if (list.length > 0) {
-          const first = list[0];
-          setIndex(0);
+          const foundIdx = initialId ? list.findIndex((item) => item.id === initialId) : -1;
+          const startIdx = foundIdx >= 0 ? foundIdx : 0;
+          const first = list[startIdx];
+          setIndex(startIdx);
           setDraft({
             to_recipient: first.to_recipient || "",
             subject: first.subject || "",
             body: first.body || "",
           });
+          if (first.id) {
+            window.history.replaceState(null, "", getEcosystemSharePath("invitation", first.id));
+          }
         }
       })
       .catch(() => {
@@ -57,11 +67,12 @@ export default function InvitationsClient() {
       .finally(() => {
         if (!cancelled) setLoaded(true);
       });
-    return () => {
+  return () => {
       cancelled = true;
       if (toastRef.current !== null) window.clearTimeout(toastRef.current);
+      if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     };
-  }, []);
+  }, [initialId]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -88,13 +99,16 @@ export default function InvitationsClient() {
         subject: existing.subject || "",
         body: existing.body || "",
       });
+      if (existing.id) {
+        window.history.replaceState(null, "", getEcosystemSharePath("invitation", existing.id));
+      }
     } else {
       setDraft(EMPTY_DRAFT);
     }
   };
 
   const handleSave = async () => {
-    if (!draft.body.trim() && !draft.subject.trim()) {
+    if (!(draft.body ?? "").trim() && !(draft.subject ?? "").trim()) {
       showToast("Enter invitation details first");
       return;
     }
@@ -123,6 +137,45 @@ export default function InvitationsClient() {
     }
   };
 
+  const openShare = () => {
+    const active = entries[index];
+    if (!active?.id) return;
+    setSharePayload({
+      title: active.subject || "AI Invitation",
+      text: active.body || active.to_recipient,
+      url: getEcosystemShareUrl("invitation", active.id),
+    });
+  };
+
+  const clearLongPress = () => {
+    if (longPressRef.current !== null) {
+      window.clearTimeout(longPressRef.current);
+      longPressRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    clearLongPress();
+    longPressRef.current = window.setTimeout(() => {
+      openShare();
+      longPressRef.current = null;
+    }, 500);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearLongPress();
+    }
+  };
+
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -136,40 +189,21 @@ export default function InvitationsClient() {
             </Link>
 
             <div className={styles.inviteHeaderStack}>
-              <label className={styles.inviteFieldRow}>
+              <div className={styles.inviteFieldRow}>
                 <span className={styles.inviteLabel}>To</span>
-                <input
-                  type="text"
-                  className={styles.inviteInput}
-                  value={draft.to_recipient}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, to_recipient: e.target.value }))}
-                  aria-label="To"
-                />
-              </label>
-              <label className={styles.inviteFieldRow}>
+                <div className={styles.inviteInput}>{draft.to_recipient}</div>
+              </div>
+              <div className={styles.inviteFieldRow}>
                 <span className={styles.inviteLabel}>Subject</span>
-                <input
-                  type="text"
-                  className={styles.inviteInput}
-                  value={draft.subject}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, subject: e.target.value }))}
-                  aria-label="Subject"
-                />
-              </label>
+                <div className={styles.inviteInput}>{draft.subject}</div>
+              </div>
             </div>
           </header>
 
-          <section className={styles.bodyCard} aria-label="Invitation card">
+          <section className={styles.bodyCard} aria-label="Invitation card" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <h1 className={styles.inviteHeading}>INVITATION CARD</h1>
             <div className={styles.cardScroll}>
-            <textarea
-              ref={textareaRef}
-              className={styles.bodyTextarea}
-              placeholder="Write Here..."
-              value={draft.body}
-              onChange={(e) => setDraft((prev) => ({ ...prev, body: e.target.value }))}
-              aria-label="Invitation body"
-            />
+            <div className={styles.bodyViewText}>{draft.body}</div>
 
             </div>
 
@@ -233,6 +267,7 @@ export default function InvitationsClient() {
         </nav>
       </div>
 
+      <ShareSheet payload={sharePayload} onClose={() => setSharePayload(null)} />
       {status ? <div className={styles.statusToast}>{status}</div> : null}
     </main>
   );

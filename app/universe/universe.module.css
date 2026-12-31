@@ -117,13 +117,18 @@
   color: #00f0ff;
 }
 
-/* Yellow Story Strip */
+/* Reserved Profile Square Strip — fixed height prevents PinnedPostCard layout shift on load */
 .yellowStrip {
   position: relative;
   width: 100%;
+  height: 112px;
+  min-height: 112px;
+  box-sizing: border-box;
   overflow: hidden;
   margin-bottom: 10px;
   padding: 12px 0;
+  display: flex;
+  align-items: center;
 }
 
 .yellowTrack {
@@ -145,8 +150,9 @@
 .yellowTile {
   flex: 0 0 64px;
   width: 64px;
-  aspect-ratio: 1 / 1.08;
-  border-radius: 8px;
+  height: 64px;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
   background: #000000;
   border: none;
   overflow: hidden;
@@ -181,7 +187,7 @@
 .tileAvatarImg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
 }
 
@@ -220,6 +226,7 @@
 .postAvatar {
   width: 44px;
   height: 44px;
+  aspect-ratio: 1 / 1;
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 0;
@@ -233,7 +240,7 @@
 .avatarImg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
 }
 

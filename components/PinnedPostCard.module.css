@@ -296,3 +296,26 @@
 .ctaPill:active {
   transform: translateY(0);
 }
+
+/* View-only Admin Pinned Message below CTA button (loaded from Supabase admin_pinned_messages) */
+.adminMessageBox {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 4px 4px;
+  background: #000000;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  box-sizing: border-box;
+}
+
+.adminMessageText {
+  margin: 0;
+  color: #f8fafc;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(14px, 3.8vw, 16px);
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  text-align: left;
+}

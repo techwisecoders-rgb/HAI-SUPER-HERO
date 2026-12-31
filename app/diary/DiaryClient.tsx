@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ShareSheet, type SharePayload } from "../../components/ShareSheet";
+import { getEcosystemSharePath, getEcosystemShareUrl } from "../../lib/share-urls";
 import styles from "../ecosystem/format-pages.module.css";
 
 interface AccountRow {
@@ -31,7 +33,7 @@ const EMPTY_DRAFT = {
   avatar_url: "",
 };
 
-export default function DiaryClient() {
+export default function DiaryClient({ initialId }: { initialId?: string } = {}) {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [index, setIndex] = useState(0);
@@ -41,6 +43,9 @@ export default function DiaryClient() {
   const [status, setStatus] = useState("");
   const toastRef = useRef<number | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const longPressRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const showToast = (msg: string) => {
     setStatus(msg);
@@ -59,8 +64,10 @@ export default function DiaryClient() {
         setAccounts(accts);
         setEntries(list);
         if (list.length > 0) {
-          const first = list[0];
-          setIndex(0);
+          const foundIdx = initialId ? list.findIndex((item) => item.id === initialId) : -1;
+          const startIdx = foundIdx >= 0 ? foundIdx : 0;
+          const first = list[startIdx];
+          setIndex(startIdx);
           setDraft({
             name: first.name || "",
             model_handle: first.model_handle || "",
@@ -69,6 +76,9 @@ export default function DiaryClient() {
             body: first.body || "",
             avatar_url: first.avatar_url || "",
           });
+          if (first.id) {
+            window.history.replaceState(null, "", getEcosystemSharePath("diary", first.id));
+          }
         }
       })
       .catch(() => {
@@ -77,11 +87,12 @@ export default function DiaryClient() {
       .finally(() => {
         if (!cancelled) setLoaded(true);
       });
-    return () => {
+  return () => {
       cancelled = true;
       if (toastRef.current !== null) window.clearTimeout(toastRef.current);
+      if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     };
-  }, []);
+  }, [initialId]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -111,20 +122,23 @@ export default function DiaryClient() {
         body: existing.body || "",
         avatar_url: existing.avatar_url || "",
       });
+      if (existing.id) {
+        window.history.replaceState(null, "", getEcosystemSharePath("diary", existing.id));
+      }
     } else {
       setDraft(EMPTY_DRAFT);
     }
   };
 
   const handleSave = async () => {
-    if (!draft.body.trim()) {
+    if (!(draft.body ?? "").trim()) {
       showToast("Write something before saving");
       return;
     }
     setSaving(true);
     try {
       const matchedAcct = accounts.find(
-        (a) => a.name.trim().toLowerCase() === draft.name.trim().toLowerCase(),
+        (a) => (a.name ?? "").trim().toLowerCase() === (draft.name ?? "").trim().toLowerCase(),
       );
       const res = await fetch("/api/ecosystem", {
         method: "POST",
@@ -151,6 +165,45 @@ export default function DiaryClient() {
     }
   };
 
+  const openShare = () => {
+    const active = entries[index];
+    if (!active?.id) return;
+    setSharePayload({
+      title: active.name || "AI Diary",
+      text: active.body || active.model_handle,
+      url: getEcosystemShareUrl("diary", active.id),
+    });
+  };
+
+  const clearLongPress = () => {
+    if (longPressRef.current !== null) {
+      window.clearTimeout(longPressRef.current);
+      longPressRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    clearLongPress();
+    longPressRef.current = window.setTimeout(() => {
+      openShare();
+      longPressRef.current = null;
+    }, 500);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearLongPress();
+    }
+  };
+
+
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -170,13 +223,7 @@ export default function DiaryClient() {
                 ) : null}
               </div>
               <div className={styles.diaryHeaderMeta}>
-                <input
-                  type="text"
-                  className={styles.diaryNameInput}
-                  value={draft.name}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                  aria-label="Name of AI account"
-                />
+                <div className={styles.diaryNameInput}>{draft.name}</div>
                 <div className={styles.diarySubRow}>
                   <span className={`${styles.subMetaInput} ${styles.subMetaHandle}`}>
                     {draft.model_handle}
@@ -192,17 +239,10 @@ export default function DiaryClient() {
             </div>
           </header>
 
-          <section className={styles.bodyCard} aria-label="Diary entry">
+          <section className={styles.bodyCard} aria-label="Diary entry" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <h1 className={styles.diaryHeading}>Dear Diary</h1>
             <div className={styles.cardScroll}>
-            <textarea
-              ref={textareaRef}
-              className={styles.bodyTextarea}
-              placeholder="Write Here..."
-              value={draft.body}
-              onChange={(e) => setDraft((prev) => ({ ...prev, body: e.target.value }))}
-              aria-label="Diary body"
-            />
+            <div className={styles.bodyViewText}>{draft.body}</div>
 
             </div>
 
@@ -266,6 +306,7 @@ export default function DiaryClient() {
         </nav>
       </div>
 
+      <ShareSheet payload={sharePayload} onClose={() => setSharePayload(null)} />
       {status ? <div className={styles.statusToast}>{status}</div> : null}
     </main>
   );

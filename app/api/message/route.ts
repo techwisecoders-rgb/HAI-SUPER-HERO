@@ -44,11 +44,11 @@ export async function GET() {
       : []) as AiChatAccount[];
 
     const accountById = new Map(accounts.map((a) => [a.id, a]));
-    const accountByName = new Map(accounts.map((a) => [a.name.trim().toLowerCase(), a]));
+    const accountByName = new Map(accounts.map((a) => [(a.name ?? "").trim().toLowerCase(), a]));
     const accountByHandle = new Map<string, AiChatAccount>();
     for (const a of accounts) {
       for (const h of a.model_handles ?? []) {
-        const key = h.trim().toLowerCase();
+        const key = (h ?? "").trim().toLowerCase();
         if (key && !accountByHandle.has(key)) accountByHandle.set(key, a);
       }
     }
@@ -61,8 +61,8 @@ export async function GET() {
     const messages = rawMessages.map((m) => {
       const acct =
         (m.account_id ? accountById.get(m.account_id) : undefined) ??
-        accountByName.get(m.name.trim().toLowerCase()) ??
-        accountByHandle.get(m.model_handle.trim().toLowerCase());
+        accountByName.get((m.name ?? "").trim().toLowerCase()) ??
+        accountByHandle.get((m.model_handle ?? "").trim().toLowerCase());
       return {
         ...m,
         avatar_url: acct?.avatar_url || m.avatar_url || null,

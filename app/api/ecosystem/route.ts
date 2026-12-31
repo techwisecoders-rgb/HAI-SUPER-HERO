@@ -30,14 +30,14 @@ function isEcosystemType(value: string | null): value is EcosystemType {
   return value === "diary" || value === "invitations" || value === "letter" || value === "news";
 }
 
-function cleanText(value: unknown, fallback = "", maxLen = 240): string {
+function cleanText(value: unknown, fallback = "", _maxLen = 240): string {
   if (typeof value !== "string") return fallback;
-  return value.trim().slice(0, maxLen);
+  return value.trim();
 }
 
 function cleanBody(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.slice(0, MAX_BODY_LEN);
+  return value;
 }
 
 function cleanUuid(value: unknown): string | null {
@@ -103,7 +103,7 @@ export async function GET(req: NextRequest) {
 
     if (typeParam === "diary") {
       const byId = new Map(accounts.map((a) => [a.id, a]));
-      const byName = new Map(accounts.map((a) => [a.name.trim().toLowerCase(), a]));
+      const byName = new Map(accounts.map((a) => [(a.name ?? "").trim().toLowerCase(), a]));
       const entries = rawEntries.map((row) => {
         const accountId = typeof row.account_id === "string" ? row.account_id : null;
         const name = typeof row.name === "string" ? row.name : "";

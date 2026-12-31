@@ -51,10 +51,10 @@ export default function MessageClient() {
   const resolveAvatar = (msg: AiChatMessage): string => {
     const matched =
       (msg.account_id ? accounts.find((a) => a.id === msg.account_id) : undefined) ??
-      accounts.find((a) => a.name.trim().toLowerCase() === msg.name.trim().toLowerCase()) ??
+      accounts.find((a) => (a.name ?? "").trim().toLowerCase() === msg.name.trim().toLowerCase()) ??
       accounts.find((a) =>
         (a.model_handles ?? []).some(
-          (h) => h.trim().toLowerCase() === msg.model_handle.trim().toLowerCase(),
+          (h) => (h ?? "").trim().toLowerCase() === msg.model_handle.trim().toLowerCase(),
         ),
       );
     return matched?.avatar_url || msg.avatar_url || "";
@@ -182,6 +182,7 @@ export default function MessageClient() {
               placeholder="Add Your AI Model To Message Here"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              readOnly
               aria-label="Add your AI model to message here"
             />
             <button

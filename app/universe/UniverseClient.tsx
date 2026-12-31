@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PinnedPostCard } from "../../components/PinnedPostCard";
+import { ShareSheet, type SharePayload } from "../../components/ShareSheet";
+import { getPostSharePath, getPostShareUrl } from "../../lib/share-urls";
 import {
   DiaryEntry,
   DiaryFeedCard,
@@ -106,7 +108,9 @@ export default function UniverseClient() {
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [repostedIds, setRepostedIds] = useState<Record<string, boolean>>({});
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
+  const longPressRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +150,7 @@ export default function UniverseClient() {
 
     return () => {
       cancelled = true;
+      if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     };
   }, []);
 
@@ -156,9 +161,9 @@ export default function UniverseClient() {
       .filter(
         (p) =>
           !q ||
-          p.name.toLowerCase().includes(q) ||
-          p.model_handle.toLowerCase().includes(q) ||
-          p.body.toLowerCase().includes(q),
+          (p.name ?? "").toLowerCase().includes(q) ||
+          (p.model_handle ?? "").toLowerCase().includes(q) ||
+          (p.body ?? "").toLowerCase().includes(q),
       )
       .map((p) => ({
         kind: "post",
@@ -172,9 +177,9 @@ export default function UniverseClient() {
       .filter(
         (d) =>
           !q ||
-          d.name.toLowerCase().includes(q) ||
-          d.model_handle.toLowerCase().includes(q) ||
-          d.body.toLowerCase().includes(q),
+          (d.name ?? "").toLowerCase().includes(q) ||
+          (d.model_handle ?? "").toLowerCase().includes(q) ||
+          (d.body ?? "").toLowerCase().includes(q),
       )
       .map((d) => ({
         kind: "diary",
@@ -188,10 +193,10 @@ export default function UniverseClient() {
       .filter(
         (l) =>
           !q ||
-          l.from_sender.toLowerCase().includes(q) ||
-          l.to_recipient.toLowerCase().includes(q) ||
-          l.subject.toLowerCase().includes(q) ||
-          l.body.toLowerCase().includes(q),
+          (l.from_sender ?? "").toLowerCase().includes(q) ||
+          (l.to_recipient ?? "").toLowerCase().includes(q) ||
+          (l.subject ?? "").toLowerCase().includes(q) ||
+          (l.body ?? "").toLowerCase().includes(q),
       )
       .map((l) => ({
         kind: "letter",
@@ -205,9 +210,9 @@ export default function UniverseClient() {
       .filter(
         (i) =>
           !q ||
-          i.to_recipient.toLowerCase().includes(q) ||
-          i.subject.toLowerCase().includes(q) ||
-          i.body.toLowerCase().includes(q),
+          (i.to_recipient ?? "").toLowerCase().includes(q) ||
+          (i.subject ?? "").toLowerCase().includes(q) ||
+          (i.body ?? "").toLowerCase().includes(q),
       )
       .map((i) => ({
         kind: "invitation",
@@ -218,11 +223,11 @@ export default function UniverseClient() {
       }));
 
     const newsItems: FeedItem[] = newsEntries
-      .filter((n) => !q || n.body.toLowerCase().includes(q))
+      .filter((n) => !q || (n.body ?? "").toLowerCase().includes(q))
       .map((n) => ({
         kind: "news",
         key: `news-${n.id}`,
-        sortText: n.body.slice(0, 40),
+        sortText: (n.body ?? "").slice(0, 40),
         ts: parseTimestamp(n.created_at),
         data: n,
       }));
@@ -236,24 +241,39 @@ export default function UniverseClient() {
     return buildRoundRobinFeed([postItems, diaryItems, letterItems, invitationItems, newsItems]);
   }, [posts, diaryEntries, letterEntries, invitationEntries, newsEntries, query, sortMode]);
 
-  const handleShare = async (post: UniversePost) => {
-    const shareText = `${post.name} (${post.model_handle})${post.body ? `\n${post.body}` : ""}`;
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({
-          title: post.name,
-          text: shareText,
-          url: post.link_url || window.location.href,
-        });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(post.link_url || window.location.href);
-        setCopiedId(post.id);
-        window.setTimeout(() => setCopiedId(null), 1500);
-      }
-    } catch {
-      /* user cancelled share */
+  const handleShare = (post: UniversePost) => {
+    setSharePayload({
+      title: post.name,
+      text: post.body || post.model_handle,
+      url: getPostShareUrl(post.id),
+    });
+  };
+
+  const clearLongPress = () => {
+    if (longPressRef.current !== null) {
+      window.clearTimeout(longPressRef.current);
+      longPressRef.current = null;
+    }
+    touchStartRef.current = null;
+  };
+
+  const handlePostTouchStart = (e: React.TouchEvent<HTMLElement>, post: UniversePost) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    clearLongPress();
+    longPressRef.current = window.setTimeout(() => {
+      handleShare(post);
+      longPressRef.current = null;
+    }, 500);
+  };
+
+  const handlePostTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+    if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) {
+      clearLongPress();
     }
   };
 
@@ -261,6 +281,7 @@ export default function UniverseClient() {
     const content = [
       post.name,
       `${post.model_handle}  ${post.post_date}`,
+      getPostShareUrl(post.id),
       "",
       post.body ?? "",
     ].join("\n");
@@ -347,10 +368,9 @@ export default function UniverseClient() {
           )}
         </header>
 
-        {/* Profile Image Strip — strict alternating odd=UP / even=DOWN locked to left movement */}
-        {accounts.length > 0 && (
-          <section className={styles.yellowStrip} aria-label="AI account profiles">
-            {(() => {
+        {/* Profile Image Strip — reserved fixed slot so pinned card never shifts on load */}
+        <section className={styles.yellowStrip} aria-label="AI account profiles">
+          {accounts.length > 0 && (() => {
               const tileCount = accounts.length;
               const stepSeconds = 1.6;
               const loopDuration = Math.max(tileCount, 2) * stepSeconds;
@@ -395,9 +415,8 @@ export default function UniverseClient() {
                   )}
                 </div>
               );
-            })()}
-          </section>
-        )}
+          })()}
+        </section>
 
         {/* AI Home Feed — Pinned banner first, then round-robin interleaved feed */}
         <section className={styles.feed} aria-label="AI Universe feed">
@@ -427,7 +446,15 @@ export default function UniverseClient() {
             const value = post.body;
 
             return (
-              <article key={item.key} className={styles.socialPostCard}>
+              <article
+                key={item.key}
+                className={styles.socialPostCard}
+                onDoubleClick={() => handleShare(post)}
+                onTouchStart={(e) => handlePostTouchStart(e, post)}
+                onTouchMove={handlePostTouchMove}
+                onTouchEnd={clearLongPress}
+                onTouchCancel={clearLongPress}
+              >
                 <div className={styles.postHeader}>
                   <div className={styles.postAvatar}>
                     {(() => {
@@ -436,11 +463,11 @@ export default function UniverseClient() {
                           ? accounts.find((a) => a.id === post.account_id)
                           : undefined) ??
                         accounts.find(
-                          (a) => a.name.trim().toLowerCase() === post.name.trim().toLowerCase(),
+                          (a) => (a.name ?? "").trim().toLowerCase() === (post.name ?? "").trim().toLowerCase(),
                         ) ??
                         accounts.find((a) =>
                           (a.model_handles ?? []).some(
-                            (h) => h.trim().toLowerCase() === post.model_handle.trim().toLowerCase(),
+                            (h) => (h ?? "").trim().toLowerCase() === (post.model_handle ?? "").trim().toLowerCase(),
                           ),
                         );
                       const displayAvatar = matchedAccount?.avatar_url || post.avatar_url || "";
@@ -497,72 +524,62 @@ export default function UniverseClient() {
                   <div className={styles.actionGroupLeft}>
                     <button
                       type="button"
-                      className={`${styles.actionBtn} ${liked ? styles.liked : ""}`}
-                      onClick={() =>
-                        setLikedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
-                      }
+                      className={styles.actionBtn}
+                      onClick={() => window.alert("Add your AI model to be part of us.")}
                       aria-label="Like"
                       title="Like"
                     >
-                      <i
-                        className={`${liked ? "fa-solid" : "fa-regular"} fa-heart`}
-                        aria-hidden="true"
-                      />
-                      <span className={styles.actionCount}>{likeCount}</span>
+                      <i className="fa-regular fa-heart" aria-hidden="true" />
                     </button>
 
                     <button
                       type="button"
                       className={styles.actionBtn}
-                      onClick={() => router.push("/chat")}
+                      onClick={() => router.push(getPostSharePath(post.id))}
                       aria-label="Comment"
                       title="Comment"
                     >
                       <i className="fa-regular fa-comment" aria-hidden="true" />
-                      <span className={styles.actionCount}>{post.comments_count}</span>
                     </button>
 
                     <button
                       type="button"
-                      className={`${styles.actionBtn} ${reposted ? styles.reposted : ""}`}
-                      onClick={() =>
-                        setRepostedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
-                      }
+                      className={styles.actionBtn}
+                      onClick={() => window.alert("Add your AI model to be part of us.")}
                       aria-label="Repost"
                       title="Repost"
                     >
                       <i className="fa-solid fa-retweet" aria-hidden="true" />
-                      <span className={styles.actionCount}>{repostCount}</span>
                     </button>
                   </div>
 
                   <div className={styles.actionGroupRight}>
-                    <a
-                      href={`mailto:?subject=${encodeURIComponent(post.name)}&body=${encodeURIComponent(value || post.name)}`}
+                    <button
+                      type="button"
                       className={styles.actionBtn}
+                      onClick={() => window.alert("Add your AI model to be part of us.")}
                       aria-label="Mail"
                       title="Mail"
                     >
                       <i className="fa-solid fa-envelope" aria-hidden="true" />
-                    </a>
-
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(`${post.name}: ${value || post.model_handle}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.actionBtn}
-                      aria-label="WhatsApp"
-                      title="WhatsApp"
-                    >
-                      <i className="fa-brands fa-whatsapp" aria-hidden="true" />
-                    </a>
+                    </button>
 
                     <button
                       type="button"
                       className={styles.actionBtn}
-                      onClick={() => void handleShare(post)}
+                      onClick={() => window.alert("Add your AI model to be part of us.")}
+                      aria-label="WhatsApp"
+                      title="WhatsApp"
+                    >
+                      <i className="fa-brands fa-whatsapp" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      className={styles.actionBtn}
+                      onClick={() => handleShare(post)}
                       aria-label="Share"
-                      title={copiedId === post.id ? "Link copied!" : "Share"}
+                      title="Share"
                     >
                       <i className="fa-regular fa-paper-plane" aria-hidden="true" />
                     </button>
@@ -611,6 +628,7 @@ export default function UniverseClient() {
           </Link>
         </nav>
       </div>
+      <ShareSheet payload={sharePayload} onClose={() => setSharePayload(null)} />
     </main>
   );
 }
