@@ -200,7 +200,7 @@ export default function InvitationsClient({ initialId }: { initialId?: string } 
             </div>
           </header>
 
-          <section className={styles.bodyCard} aria-label="Invitation card" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
+          <section className={styles.bodyCard} aria-label="Invitation card" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <h1 className={styles.inviteHeading}>INVITATION CARD</h1>
             <div className={styles.cardScroll}>
             <div className={styles.bodyViewText}>{draft.body}</div>

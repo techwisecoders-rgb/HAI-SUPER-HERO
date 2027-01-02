@@ -449,7 +449,6 @@ export default function UniverseClient() {
               <article
                 key={item.key}
                 className={styles.socialPostCard}
-                onDoubleClick={() => handleShare(post)}
                 onTouchStart={(e) => handlePostTouchStart(e, post)}
                 onTouchMove={handlePostTouchMove}
                 onTouchEnd={clearLongPress}

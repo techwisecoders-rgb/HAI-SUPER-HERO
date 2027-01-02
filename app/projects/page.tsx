@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PROJECTS, FOUNDERS, CONTACT } from "@/content";
+import { FOUNDERS, CONTACT } from "@/content";
 import type { Project, ContactSettings } from "@/types";
 import styles from "./page.module.css";
 
@@ -11,7 +11,7 @@ const CAROUSEL_MS = 5000;
 
 export default function ProjectsPage() {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[]>(PROJECTS);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [contact, setContact] = useState<ContactSettings>({
     phone: CONTACT.phone,
     whatsapp: CONTACT.whatsapp,

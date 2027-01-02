@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import styles from "./message.module.css";
 
 interface AiChatAccount {
@@ -24,27 +23,40 @@ interface AiChatMessage {
 }
 
 export default function MessageClient() {
-  const router = useRouter();
   const [accounts, setAccounts] = useState<AiChatAccount[]>([]);
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [prompt, setPrompt] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/message", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { accounts?: AiChatAccount[]; messages?: AiChatMessage[] } | null) => {
+
+    const loadMessages = async () => {
+      try {
+        const res = await fetch("/api/message", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          accounts?: AiChatAccount[];
+          messages?: AiChatMessage[];
+        } | null;
         if (cancelled || !data) return;
         setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
         setMessages(Array.isArray(data.messages) ? data.messages : []);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMessages([]);
-        }
-      });
+      } catch {
+        // keep last fetched DB state on transient network error
+      }
+    };
+
+    void loadMessages();
+    const intervalId = window.setInterval(loadMessages, 5000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void loadMessages();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

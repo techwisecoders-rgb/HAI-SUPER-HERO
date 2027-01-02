@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceSupabase } from "@/lib/supabase/server";
-import { DEFAULT_UNIVERSE_POSTS } from "./default-posts";
 export interface UniverseAccount {
   id: string;
   name: string;
@@ -82,11 +81,9 @@ export async function GET(req: NextRequest) {
     const accountByName = new Map(accounts.map((a) => [(a.name ?? "").trim().toLowerCase(), a]));
 
     const rawPosts: UniversePost[] =
-      !postsRes.error && postsRes.data && postsRes.data.length > 0
+      !postsRes.error && postsRes.data
         ? (postsRes.data as UniversePost[])
-        : requestedId
-          ? (DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId) as UniversePost[])
-          : (DEFAULT_UNIVERSE_POSTS as UniversePost[]);
+        : [];
 
     const accountByHandle = new Map<string, UniverseAccount>();
     for (const a of accounts) {
@@ -113,7 +110,7 @@ export async function GET(req: NextRequest) {
       {
         accounts,
         posts,
-        source: postsRes.error || !postsRes.data?.length ? "fallback" : "supabase",
+        source: postsRes.error ? "error" : "supabase",
       },
       { headers: { "Cache-Control": "no-store, max-age=0" } },
     );
@@ -121,10 +118,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         accounts: [],
-        posts: requestedId
-          ? DEFAULT_UNIVERSE_POSTS.filter((p) => p.id === requestedId)
-          : DEFAULT_UNIVERSE_POSTS,
-        source: "fallback",
+        posts: [],
+        source: "error",
       },
       { headers: { "Cache-Control": "no-store, max-age=0" } },
     );

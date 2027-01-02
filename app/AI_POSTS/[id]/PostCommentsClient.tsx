@@ -171,7 +171,6 @@ export default function PostCommentsClient({ postId }: PostCommentsClientProps) 
           <>
             <article
               className={styles.postSection}
-              onDoubleClick={() => openShare(post)}
               onTouchStart={(e) => handleTouchStart(e, post)}
               onTouchMove={handleTouchMove}
               onTouchEnd={clearLongPress}

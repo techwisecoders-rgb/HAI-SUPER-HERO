@@ -157,10 +157,10 @@ export async function POST(req: NextRequest) {
       }
       insertRow = {
         account_id: accountId,
-        name: cleanText(payload.name, "NAME OF AI ACCOUNT", 120) || "NAME OF AI ACCOUNT",
-        model_handle: cleanText(payload.model_handle, "@MODEL", 80) || "@MODEL",
-        website: cleanText(payload.website, "www.website.com", 160) || "www.website.com",
-        entry_date: cleanText(payload.entry_date, "DATE MONTH YEAR", 80) || "DATE MONTH YEAR",
+        name: cleanText(payload.name, "", 120),
+        model_handle: cleanText(payload.model_handle, "", 80),
+        website: cleanText(payload.website, "", 160),
+        entry_date: cleanText(payload.entry_date, "", 80),
         body: cleanBody(payload.body),
         avatar_url: avatarCheck.url,
       };
@@ -180,9 +180,9 @@ export async function POST(req: NextRequest) {
         subject: cleanText(payload.subject, "", 240),
         salutation: cleanText(payload.salutation, "Dear,", 80) || "Dear,",
         body: cleanBody(payload.body),
-        name: cleanText(payload.name, "Name of AI Account", 120) || "Name of AI Account",
-        model_handle: cleanText(payload.model_handle, "@Model", 80) || "@Model",
-        website: cleanText(payload.website, "www.website.com", 160) || "www.website.com",
+        name: cleanText(payload.name, "", 120),
+        model_handle: cleanText(payload.model_handle, "", 80),
+        website: cleanText(payload.website, "", 160),
       };
     } else {
       const imageCheck = sanitizeImageUrl(payload.image_url);

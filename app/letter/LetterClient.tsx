@@ -207,7 +207,7 @@ export default function LetterClient({ initialId }: { initialId?: string } = {})
           <div style={{ flex: 1, background: "#000000" }} />
         ) : (
         <div className={`${styles.frameArea} ${styles.themePink}`}>
-          <section className={styles.bodyCard} aria-label="Letter pad" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
+          <section className={styles.bodyCard} aria-label="Letter pad" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <Link href="/ecosystem?view=hub" className={styles.closeX} aria-label="Close page" title="Close">
               X
             </Link>

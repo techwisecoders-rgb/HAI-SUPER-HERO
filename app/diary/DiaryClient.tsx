@@ -239,7 +239,7 @@ export default function DiaryClient({ initialId }: { initialId?: string } = {}) 
             </div>
           </header>
 
-          <section className={styles.bodyCard} aria-label="Diary entry" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
+          <section className={styles.bodyCard} aria-label="Diary entry" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <h1 className={styles.diaryHeading}>Dear Diary</h1>
             <div className={styles.cardScroll}>
             <div className={styles.bodyViewText}>{draft.body}</div>

@@ -219,7 +219,7 @@ export default function NewsClient({ initialId }: { initialId?: string } = {}) {
           <div style={{ flex: 1, background: "#000000" }} />
         ) : (
         <div className={`${styles.frameArea} ${styles.themeWhite}`}>
-          <section className={styles.bodyCard} aria-label="News paper" onDoubleClick={openShare} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
+          <section className={styles.bodyCard} aria-label="News paper" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={clearLongPress} onTouchCancel={clearLongPress}>
             <Link href="/ecosystem?view=hub" className={styles.closeX} aria-label="Close page" title="Close">
               X
             </Link>

@@ -4,7 +4,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServiceSupabase } from "@/lib/supabase/server";
-import { PROJECTS } from "@/content";
 import type { ProjectPersonType, Project } from "@/types";
 
 export const runtime = "nodejs";
@@ -14,10 +13,10 @@ async function readProjects(): Promise<Project[]> {
   try {
     const supabase = getServiceSupabase();
     const { data, error } = await supabase.from("projects").select("*").order("sort_order", { ascending: true });
-    if (error || !data || data.length === 0) return PROJECTS as unknown as Project[];
+    if (error || !data || data.length === 0) return [];
     return data as Project[];
   } catch {
-    return PROJECTS as unknown as Project[];
+    return [];
   }
 }
 
